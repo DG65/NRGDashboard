@@ -10,6 +10,11 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.17.9 (2026-11-28)
+
+- **Prognose: keine Archiv-Warnungen mehr im Meldungs-Log (Forum, somm).** Bei einem defekten Archivdatensatz („Aggregation von Datensatz aus der Zukunft fehlgeschlagen“) schrieb die Prognose alle 15–30 Minuten eine Warnung ins Log; der Rückfall auf die Rohwerte lief bereits, nur die Warnung blieb. Sie wird jetzt abgefangen wie bei den Stundenwerten.
+- **Autarkie/Eigenverbrauch: nicht archivierte Netzvariable zeigt „–“ statt 0,0 kWh und 100 % (Forum, InverterHub-Thread).** Wird die Netz-Variable nicht im Archiv protokolliert, ist die Auswertung nicht möglich; bisher kam daraus „Bezug 0,0 / Einspeisung 0,0“ und 100 %.
+
 ## 0.17.8 (2026-11-28)
 
 - **Weniger Log-Rauschen (Forum, hbraun).** Die Meldung „NRG Dashboard: N Geräte, M Diagnose-Einträge gefunden“ stand bisher alle 5 Minuten im Meldungs-Log. Sie erscheint jetzt nur noch beim ersten Lauf und wenn sich die Zahlen ändern.

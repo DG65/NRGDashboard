@@ -984,6 +984,20 @@ class NRGDashboardForecast extends IPSModule
         return is_array($rows) ? $rows : false;
     }
 
+    /**
+     * AC_GetLoggedValues mit abgefangener nativer Warnung (Forum somm, 28.11.2026:
+     * "Aggregation von Datensatz aus der Zukunft fehlgeschlagen" fuellte alle
+     * 15-30 Minuten das Meldungs-Log, weil das Archiv einen defekten Datensatz hat).
+     * Rueckgabe wie das Original: Array oder false.
+     */
+    private function loggedValuesQuiet(int $aid, int $vid, int $start, int $end, int $limit)
+    {
+        set_error_handler(function () { return true; });
+        $rows = AC_GetLoggedValues($aid, $vid, $start, $end, $limit);
+        restore_error_handler();
+        return $rows;
+    }
+
     private function readMeasured(int $vid, int $slots, int $start)
     {
         if ($vid <= 0 || !IPS_VariableExists($vid)) { return null; }
@@ -1053,12 +1067,12 @@ class NRGDashboardForecast extends IPSModule
         // direkt beim Einlesen verworfen, statt zeitgewichtet mit einzufliessen
         // (01.09.2026, siehe IMPLAUSIBLE_POWER_W-Docblock oben).
         $carry = null;
-        $pre = AC_GetLoggedValues($aid, $vid, 0, $start - 1, 1);
+        $pre = $this->loggedValuesQuiet($aid, $vid, 0, $start - 1, 1);
         if (is_array($pre) && count($pre) > 0 && abs((float) $pre[0]['Value']) <= self::IMPLAUSIBLE_POWER_W) {
             $carry = (float) $pre[0]['Value'];
         }
 
-        $rows = AC_GetLoggedValues($aid, $vid, $start, $until, 0);
+        $rows = $this->loggedValuesQuiet($aid, $vid, $start, $until, 0);
         if (!is_array($rows)) { $rows = []; }
         $rows = array_filter($rows, function ($r) use ($vid) {
             $ok = abs((float) $r['Value']) <= self::IMPLAUSIBLE_POWER_W;

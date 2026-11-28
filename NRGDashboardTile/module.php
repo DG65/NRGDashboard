@@ -8383,7 +8383,11 @@ class NRGDashboardTile extends IPSModule
         if ($gi !== null) {
             $gd = $devices[$gi];
             $powerID = (int) (!empty($gd['usingFallback']) ? ($gd['fallbackPowerID'] ?? 0) : ($gd['powerID'] ?? 0));
-            if ($powerID > 0) {
+            // Nicht archivierte Netzvariable: leer lassen statt 0,0 kWh / 100 % Autarkie
+            // zu zeigen (Forum Sirkentucky, 28.11.2026).
+            $gridArch = $this->ArchiveID();
+            $gridLogged = $powerID > 0 && $gridArch > 0 && @AC_GetLoggingStatus($gridArch, $powerID);
+            if ($powerID > 0 && $gridLogged) {
                 $sign = $this->activePowerSign($gd);
                 // sign=-1 heisst: Bezug ist bereits negativ im Rohwert (siehe
                 // GridDayEnergyKWh()) - vor PowerToEnergy() vereinheitlichen,
