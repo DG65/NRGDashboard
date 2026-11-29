@@ -10,6 +10,10 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.17.11 (2026-11-29)
+
+- **Autarkie/Eigenverbrauch rechnet nicht mehr über die Ersatzquelle, nur weil der Hauptwert gerade veraltet ist (Forum, InverterHub-Thread).** Die Tabelle übernahm den Live-Zustand „Ersatzquelle aktiv“ (Hauptwert seit über 60 Sekunden nicht aktualisiert) in die Archivauswertung. Aktualisiert sich der Netzzähler seltener, wurde je nach Moment des Öffnens die Ersatzvariable mit anderem Vorzeichen (und leerem Archiv) ausgewertet: 0,0 kWh und 100 %. Die Archivauswertung nimmt jetzt immer die Hauptvariable, wenn sie archiviert ist, sonst die Ersatzvariable – jeweils mit ihrem eigenen Vorzeichen. Gilt für Netz, PV, Batterie und Haus.
+
 ## 0.17.10 (2026-11-29)
 
 - **Autarkie/Eigenverbrauch: Archivzeilen mit unmöglichem Mittelwert werden verworfen (Forum, InverterHub-Thread).** Liegt der Mittelwert (Avg) einer Archivzeile außerhalb von Min/Max, ist die Zeile defekt (z. B. falscher Aggregationstyp „Zähler“ oder beschädigter Datensatz) und fließt nicht mehr in die kWh-Summe ein.

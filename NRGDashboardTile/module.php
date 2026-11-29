@@ -2969,6 +2969,31 @@ class NRGDashboardTile extends IPSModule
             : (int) ($device['powerSign'] ?? 1);
     }
 
+    /**
+     * Variable + Vorzeichen fuer ARCHIV-Auswertungen (0.17.10, Forum Sirkentucky):
+     * 'usingFallback' ist ein LIVE-Zustand (Hauptwert seit >60 s nicht aktualisiert) und
+     * gehoert nicht in Archivrechnungen - sonst rechnet die Tabelle, je nach Moment des
+     * Oeffnens, ueber die Ersatzvariable (bei ihm nur Nullen, anderes Vorzeichen).
+     * Reihenfolge: Hauptvariable, wenn archiviert; sonst Ersatzvariable, wenn archiviert;
+     * sonst die Live-Wahl wie bisher. @return array{0:int,1:int} [Variable, Vorzeichen]
+     */
+    private function archivePowerSource(array $device): array
+    {
+        $arch = $this->ArchiveID();
+        $main = (int) ($device['powerID'] ?? 0);
+        $fb = (int) ($device['fallbackPowerID'] ?? 0);
+        if ($arch > 0) {
+            if ($main > 0 && @AC_GetLoggingStatus($arch, $main)) {
+                return [$main, (int) ($device['powerSign'] ?? 1)];
+            }
+            if ($fb > 0 && @AC_GetLoggingStatus($arch, $fb)) {
+                return [$fb, (int) ($device['fallbackPowerSign'] ?? 1)];
+            }
+        }
+        $live = !empty($device['usingFallback']) ? $fb : $main;
+        return [$live, $this->activePowerSign($device)];
+    }
+
     // Throttle fuer die Gestern-Vergleichsabfrage - buildPayload() laeuft
     // ereignisgesteuert und viel haeufiger als der Wert sich sinnvoll
     // aendern kann; eine Archivabfrage je Geraet und Aufruf waere unnoetige
@@ -8369,7 +8394,7 @@ class NRGDashboardTile extends IPSModule
             if (($dev['function'] ?? '') !== 'pv') {
                 continue;
             }
-            $powerID = (int) (!empty($dev['usingFallback']) ? ($dev['fallbackPowerID'] ?? 0) : ($dev['powerID'] ?? 0));
+            [$powerID] = $this->archivePowerSource($dev);
             if ($powerID <= 0) {
                 continue;
             }
@@ -8389,12 +8414,11 @@ class NRGDashboardTile extends IPSModule
             if (($dev['function'] ?? '') !== 'battery') {
                 continue;
             }
-            $powerID = (int) (!empty($dev['usingFallback']) ? ($dev['fallbackPowerID'] ?? 0) : ($dev['powerID'] ?? 0));
+            [$powerID, $sign] = $this->archivePowerSource($dev);
             if ($powerID <= 0) {
                 continue;
             }
             $hasBattery = true;
-            $sign = $this->activePowerSign($dev);
             $batteryDischargeKWh += $this->PowerToEnergy($powerID, $start, $end, $sign > 0 ? 1 : -1);
             $batteryChargeKWh += $this->PowerToEnergy($powerID, $start, $end, $sign > 0 ? -1 : 1);
         }
@@ -8403,14 +8427,13 @@ class NRGDashboardTile extends IPSModule
         $this->SendDebug('EnergyQuotas', sprintf('Zeitraum %s, Netzgerät-Index %s, PV-kWh %.3f', $period, $gi === null ? 'keins' : (string) $gi, $pvKWh), 0);
         if ($gi !== null) {
             $gd = $devices[$gi];
-            $powerID = (int) (!empty($gd['usingFallback']) ? ($gd['fallbackPowerID'] ?? 0) : ($gd['powerID'] ?? 0));
+            [$powerID, $sign] = $this->archivePowerSource($gd);
             // Nicht archivierte Netzvariable: leer lassen statt 0,0 kWh / 100 % Autarkie
             // zu zeigen (Forum Sirkentucky, 28.11.2026).
             $gridArch = $this->ArchiveID();
             $gridLogged = $powerID > 0 && $gridArch > 0 && @AC_GetLoggingStatus($gridArch, $powerID);
             if ($powerID > 0 && $gridLogged) {
-                $sign = $this->activePowerSign($gd);
-                $this->SendDebug('EnergyQuotas', sprintf('Netz: powerID=%d, Ersatzquelle=%s, fallbackPowerID=%d, powerSign=%d, Quelle=%s', $powerID, !empty($gd['usingFallback']) ? 'ja' : 'nein', (int) ($gd['fallbackPowerID'] ?? 0), $sign, (string) ($gd['source'] ?? '?')), 0);
+                $this->SendDebug('EnergyQuotas', sprintf('Netz: Archiv-Variable=%d (Vorzeichen %d), Hauptvariable=%d, Ersatzvariable=%d, Live auf Ersatzquelle=%s, Quelle=%s', $powerID, $sign, (int) ($gd['powerID'] ?? 0), (int) ($gd['fallbackPowerID'] ?? 0), !empty($gd['usingFallback']) ? 'ja' : 'nein', (string) ($gd['source'] ?? '?')), 0);
                 // sign=-1 heisst: Bezug ist bereits negativ im Rohwert (siehe
                 // GridDayEnergyKWh()) - vor PowerToEnergy() vereinheitlichen,
                 // damit "sign=1" dort immer Bezug meint.
@@ -8423,7 +8446,7 @@ class NRGDashboardTile extends IPSModule
         $housePowerID = 0;
         foreach ($devices as $dev) {
             if (($dev['function'] ?? '') === 'house') {
-                $housePowerID = (int) (!empty($dev['usingFallback']) ? ($dev['fallbackPowerID'] ?? 0) : ($dev['powerID'] ?? 0));
+                [$housePowerID] = $this->archivePowerSource($dev);
                 break;
             }
         }
