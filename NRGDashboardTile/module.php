@@ -8426,19 +8426,51 @@ class NRGDashboardTile extends IPSModule
         $gridImportKWh = null; $gridExportKWh = null;
         $this->SendDebug('EnergyQuotas', sprintf('Zeitraum %s, Netzgerät-Index %s, PV-kWh %.3f', $period, $gi === null ? 'keins' : (string) $gi, $pvKWh), 0);
         if ($gi !== null) {
-            $gd = $devices[$gi];
-            [$powerID, $sign] = $this->archivePowerSource($gd);
-            // Nicht archivierte Netzvariable: leer lassen statt 0,0 kWh / 100 % Autarkie
-            // zu zeigen (Forum Sirkentucky, 28.11.2026).
+            // Netz-Kandidaten (0.17.11, Forum Sirkentucky): der primaere Knoten zuerst, danach
+            // die uebrigen sichtbaren Netz-Geraete. Ein Wechselrichter-Netzfeld ohne eigenen
+            // Zaehler liefert im Archiv nur Nullen und darf einen echten, manuell eingetragenen
+            // Netzzaehler nicht verdecken (die Bewertung in collapseToSingleGrid() zieht den
+            // Wechselrichter vor). Genommen wird der erste Kandidat mit Energie > 0; liefert
+            // keiner Energie, bleibt es beim ersten archivierten (Ergebnis 0,0).
+            $candidates = [$gi];
+            $overrides = $this->deviceOverrideMap();
+            foreach ($devices as $i => $d) {
+                if ($i === $gi || ($d['function'] ?? '') !== 'grid') {
+                    continue;
+                }
+                $o = $this->overrideFor($d, $overrides);
+                if (($o['enabled'] ?? true) === false) {
+                    continue;
+                }
+                $candidates[] = $i;
+            }
             $gridArch = $this->ArchiveID();
-            $gridLogged = $powerID > 0 && $gridArch > 0 && @AC_GetLoggingStatus($gridArch, $powerID);
-            if ($powerID > 0 && $gridLogged) {
-                $this->SendDebug('EnergyQuotas', sprintf('Netz: Archiv-Variable=%d (Vorzeichen %d), Hauptvariable=%d, Ersatzvariable=%d, Live auf Ersatzquelle=%s, Quelle=%s', $powerID, $sign, (int) ($gd['powerID'] ?? 0), (int) ($gd['fallbackPowerID'] ?? 0), !empty($gd['usingFallback']) ? 'ja' : 'nein', (string) ($gd['source'] ?? '?')), 0);
+            $firstLogged = null;
+            foreach ($candidates as $ci) {
+                $gd = $devices[$ci];
+                [$powerID, $sign] = $this->archivePowerSource($gd);
+                // Nicht archivierte Netzvariable: leer lassen statt 0,0 kWh / 100 % Autarkie
+                // zu zeigen (Forum Sirkentucky, 28.11.2026).
+                if ($powerID <= 0 || $gridArch <= 0 || !@AC_GetLoggingStatus($gridArch, $powerID)) {
+                    continue;
+                }
+                $this->SendDebug('EnergyQuotas', sprintf('Netz-Kandidat %d: Archiv-Variable=%d (Vorzeichen %d), Hauptvariable=%d, Ersatzvariable=%d, Live auf Ersatzquelle=%s, Quelle=%s', $ci, $powerID, $sign, (int) ($gd['powerID'] ?? 0), (int) ($gd['fallbackPowerID'] ?? 0), !empty($gd['usingFallback']) ? 'ja' : 'nein', (string) ($gd['source'] ?? '?')), 0);
                 // sign=-1 heisst: Bezug ist bereits negativ im Rohwert (siehe
                 // GridDayEnergyKWh()) - vor PowerToEnergy() vereinheitlichen,
                 // damit "sign=1" dort immer Bezug meint.
-                $gridImportKWh = $this->PowerToEnergy($powerID, $start, $end, $sign > 0 ? -1 : 1);
-                $gridExportKWh = $this->PowerToEnergy($powerID, $start, $end, $sign > 0 ? 1 : -1);
+                $imp = $this->PowerToEnergy($powerID, $start, $end, $sign > 0 ? -1 : 1);
+                $exp = $this->PowerToEnergy($powerID, $start, $end, $sign > 0 ? 1 : -1);
+                if ($firstLogged === null) {
+                    $firstLogged = [$imp, $exp];
+                }
+                if ($imp + $exp > 0.001) {
+                    $gridImportKWh = $imp;
+                    $gridExportKWh = $exp;
+                    break;
+                }
+            }
+            if ($gridImportKWh === null && $firstLogged !== null) {
+                [$gridImportKWh, $gridExportKWh] = $firstLogged;
             }
         }
 

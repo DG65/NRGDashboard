@@ -10,6 +10,10 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.17.12 (2026-11-29)
+
+- **Autarkie/Eigenverbrauch: ein Wechselrichter-Netzfeld ohne eigenen Zähler verdeckt keinen manuell eingetragenen Netzzähler mehr (Forum, InverterHub-Thread).** Gibt es mehrere Netz-Knoten, hat die Tabelle bisher nur den ersten ausgewertet, und das war ein Netzfeld des Wechselrichters, das im Archiv nur Nullen liefert (0,0 kWh, 100 %). Jetzt werden die sichtbaren Netz-Knoten der Reihe nach geprüft, und der erste mit Energie im Archiv zählt.
+
 ## 0.17.11 (2026-11-29)
 
 - **Autarkie/Eigenverbrauch rechnet nicht mehr über die Ersatzquelle, nur weil der Hauptwert gerade veraltet ist (Forum, InverterHub-Thread).** Die Tabelle übernahm den Live-Zustand „Ersatzquelle aktiv“ (Hauptwert seit über 60 Sekunden nicht aktualisiert) in die Archivauswertung. Aktualisiert sich der Netzzähler seltener, wurde je nach Moment des Öffnens die Ersatzvariable mit anderem Vorzeichen (und leerem Archiv) ausgewertet: 0,0 kWh und 100 %. Die Archivauswertung nimmt jetzt immer die Hauptvariable, wenn sie archiviert ist, sonst die Ersatzvariable – jeweils mit ihrem eigenen Vorzeichen. Gilt für Netz, PV, Batterie und Haus.
