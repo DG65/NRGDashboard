@@ -10,6 +10,11 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.17.10 (2026-11-29)
+
+- **Autarkie/Eigenverbrauch: Archivzeilen mit unmöglichem Mittelwert werden verworfen (Forum, InverterHub-Thread).** Liegt der Mittelwert (Avg) einer Archivzeile außerhalb von Min/Max, ist die Zeile defekt (z. B. falscher Aggregationstyp „Zähler“ oder beschädigter Datensatz) und fließt nicht mehr in die kWh-Summe ein.
+- **Diagnose:** Die Quoten-Tabelle schreibt ins Debug der Kachel-Instanz, welche Variable, welches Vorzeichen, wie viele Archivzeilen (und wie viele verworfen) sie verwendet hat und was dabei herauskam. Für die Fehlersuche bei Anzeigen mit 0,0 kWh.
+
 ## 0.17.9 (2026-11-28)
 
 - **Prognose: keine Archiv-Warnungen mehr im Meldungs-Log (Forum, somm).** Bei einem defekten Archivdatensatz („Aggregation von Datensatz aus der Zukunft fehlgeschlagen“) schrieb die Prognose alle 15–30 Minuten eine Warnung ins Log; der Rückfall auf die Rohwerte lief bereits, nur die Warnung blieb. Sie wird jetzt abgefangen wie bei den Stundenwerten.

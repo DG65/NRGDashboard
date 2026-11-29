@@ -8206,7 +8206,19 @@ class NRGDashboardTile extends IPSModule
     {
         $max = isset($row['Max']) ? abs((float) $row['Max']) : 0.0;
         $min = isset($row['Min']) ? abs((float) $row['Min']) : 0.0;
-        return max($max, $min) > self::IMPLAUSIBLE_POWER_W;
+        if (max($max, $min) > self::IMPLAUSIBLE_POWER_W) {
+            return true;
+        }
+        // Mittelwert muss zwischen Min und Max liegen (0.17.10): kaputte Aggregate
+        // (z. B. Archiv-Typ "Zaehler" oder beschaedigte Zeile) haben Avg weit ueber Max.
+        if (isset($row['Avg'], $row['Min'], $row['Max'])) {
+            $avg = (float) $row['Avg'];
+            $tol = max(1.0, 0.001 * max($max, $min));
+            if ($avg > (float) $row['Max'] + $tol || $avg < (float) $row['Min'] - $tol) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private const AGG_HOUR = 0;
@@ -8235,6 +8247,7 @@ class NRGDashboardTile extends IPSModule
         $level = $long ? self::AGG_HOUR : self::AGG_5MIN;
         $hours = $long ? 1.0 : 5.0 / 60.0;
         $kwh = 0.0;
+        $dbgRows = 0; $dbgSkipped = 0; $dbgChunksFalse = 0;
         for ($from = $start; $from < $end; $from = $to) {
             $to = min($end, $long ? strtotime('+1 month', strtotime(date('Y-m-01', $from))) : strtotime('+1 day', strtotime('today', $from)));
             $data = @AC_GetAggregatedValues($aid, $vid, $level, $from, $to, 0);
@@ -8248,11 +8261,14 @@ class NRGDashboardTile extends IPSModule
                 // Muster wie PVMonitor::DayAggregatesResilient(): bei FALSE
                 // tageweise nachfragen, bei erneutem FALSE aus den 5-Minuten-
                 // Rohwerten selbst nachrechnen statt den Chunk komplett zu verwerfen.
+                $dbgChunksFalse++;
                 $kwh += $this->PowerToEnergyResilientChunk($aid, $vid, $from, $to, $sign);
                 continue;
             }
             foreach ($data as $row) {
+                $dbgRows++;
                 if ($this->RowHasImplausiblePower($row)) {
+                    $dbgSkipped++;
                     continue;
                 }
                 $avg = (float) $row['Avg'];
@@ -8260,6 +8276,10 @@ class NRGDashboardTile extends IPSModule
                 $kwh += $part * $hours / 1000.0;
             }
         }
+        $this->SendDebug(__FUNCTION__, sprintf(
+            'Variable #%d, sign=%d, %s – %s, Stufe %d: %d Zeilen, %d verworfen, %d Chunks ohne Daten (Rückfall), Ergebnis %.3f kWh',
+            $vid, $sign, date('Y-m-d H:i', $start), date('Y-m-d H:i', $end), $level, $dbgRows, $dbgSkipped, $dbgChunksFalse, $kwh
+        ), 0);
         return $kwh;
     }
 
@@ -8380,6 +8400,7 @@ class NRGDashboardTile extends IPSModule
         }
 
         $gridImportKWh = null; $gridExportKWh = null;
+        $this->SendDebug('EnergyQuotas', sprintf('Zeitraum %s, Netzgerät-Index %s, PV-kWh %.3f', $period, $gi === null ? 'keins' : (string) $gi, $pvKWh), 0);
         if ($gi !== null) {
             $gd = $devices[$gi];
             $powerID = (int) (!empty($gd['usingFallback']) ? ($gd['fallbackPowerID'] ?? 0) : ($gd['powerID'] ?? 0));
@@ -8389,6 +8410,7 @@ class NRGDashboardTile extends IPSModule
             $gridLogged = $powerID > 0 && $gridArch > 0 && @AC_GetLoggingStatus($gridArch, $powerID);
             if ($powerID > 0 && $gridLogged) {
                 $sign = $this->activePowerSign($gd);
+                $this->SendDebug('EnergyQuotas', sprintf('Netz: powerID=%d, Ersatzquelle=%s, fallbackPowerID=%d, powerSign=%d, Quelle=%s', $powerID, !empty($gd['usingFallback']) ? 'ja' : 'nein', (int) ($gd['fallbackPowerID'] ?? 0), $sign, (string) ($gd['source'] ?? '?')), 0);
                 // sign=-1 heisst: Bezug ist bereits negativ im Rohwert (siehe
                 // GridDayEnergyKWh()) - vor PowerToEnergy() vereinheitlichen,
                 // damit "sign=1" dort immer Bezug meint.
@@ -8435,6 +8457,7 @@ class NRGDashboardTile extends IPSModule
         // Netzzaehler ueber viele Jahre unterschiedlich lange Archivhistorien
         // haben), bleibt die betroffene Quote lieber leer als eine falsche
         // Zahl zu zeigen.
+        $this->SendDebug('EnergyQuotas', sprintf('Zeitraum %s: Bezug=%s, Einspeisung=%s, Haus=%s, PV=%.3f kWh', $period, $gridImportKWh === null ? 'null' : sprintf('%.3f', $gridImportKWh), $gridExportKWh === null ? 'null' : sprintf('%.3f', $gridExportKWh), $houseKWh === null ? 'null' : sprintf('%.3f', $houseKWh), $pvKWh), 0);
         $autarky = null;
         if ($houseKWh !== null && $houseKWh > 0.01 && $gridImportKWh !== null && $gridImportKWh <= $houseKWh) {
             $autarky = max(0.0, min(1.0, 1 - ($gridImportKWh / $houseKWh)));
