@@ -10,6 +10,11 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.17.13 (2026-12-03)
+
+- **Monitoring: Das Formular zeigt jetzt, welche MPPT-Stränge gefunden wurden (Forum 144915).** Neue Statuszeile unter „Datenquelle“. Der veraltete Hinweis, ohne InverterHubMonitor müssten die Stränge von Hand gewählt werden, ist korrigiert, ebenso der Text im leeren MPPT-Reiter. Die vier MPPT-Felder gelten nur, wenn automatisch nichts gefunden wird.
+- **Energieprognose: nur noch ein Alias** in der Instanzauswahl („NRG-Stack Energieprognose“), der Eintrag „PV-/Lastprognose“ entfällt.
+
 ## 0.17.12 (2026-11-29)
 
 - **Autarkie/Eigenverbrauch: ein Wechselrichter-Netzfeld ohne eigenen Zähler verdeckt keinen manuell eingetragenen Netzzähler mehr (Forum, InverterHub-Thread).** Gibt es mehrere Netz-Knoten, hat die Tabelle bisher nur den ersten ausgewertet, und das war ein Netzfeld des Wechselrichters, das im Archiv nur Nullen liefert (0,0 kWh, 100 %). Jetzt werden die sichtbaren Netz-Knoten der Reihe nach geprüft, und der erste mit Energie im Archiv zählt.

@@ -248,7 +248,7 @@
         },
         {
           "type": "Label",
-          "caption": "MPPT strings are found automatically as long as exactly one InverterHubMonitor instance is installed (any inverter manufacturer for which a driver exists there is supported) - without InverterHubMonitor, please choose the variables below manually (not every inverter has 4 strings, leave unused fields empty)."
+          "caption": "MPPT strings are found automatically via InverterHub (or via InverterHubMonitor, if exactly one is installed). The status lines under “Data source” show what was found. The four fields below only apply if nothing is found automatically (not every inverter has 4 strings, leave unused fields empty)."
         },
         {
           "type": "SelectVariable",

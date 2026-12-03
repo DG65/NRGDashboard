@@ -379,7 +379,7 @@ class NRGDashboardPVMonitor extends IPSModule
         'shaded red: negative spot price (§ 51 EEG, no feed-in tariff)',
         'No spot prices available for this day (retrospective only from the installation of “%s” 0.2.0, tomorrow from about 12:45)',
         'No price curve available - install Tibber Grid Rewards or %s',
-        'No MPPT strings found - install an InverterHubMonitor instance with diagnostic data',
+        'No MPPT strings found - check the PV string group in InverterHub or choose the variables in the form',
         'No battery variable found - select “Data source” in the form or install InverterHub',
         'Loading daily plan…',
         'Loading retrospective…',
@@ -774,6 +774,24 @@ class NRGDashboardPVMonitor extends IPSModule
         return $line;
     }
 
+    /** MPPT-Straenge: was die Automatik gefunden hat, sonst die manuellen Felder (die gelten nur ohne Fund). */
+    private function mpptSourceLine(): string
+    {
+        $auto = $this->MpptAutoPowerIDs();
+        $ids = count($auto) > 0 ? $auto : $this->MpptManualPowerIDs();
+        $names = [];
+        foreach ($ids as $vid) {
+            $names[] = IPS_GetName($vid) . ' (#' . $vid . ')';
+        }
+        if (count($auto) > 0) {
+            return NRGDASH_Text::t('🔗 MPPT strings: %s (detected automatically) - the MPPT fields below are not needed.', implode(', ', $names));
+        }
+        if (count($ids) > 0) {
+            return NRGDASH_Text::t('✏️ MPPT strings: %s (chosen below).', implode(', ', $names));
+        }
+        return NRGDASH_Text::t('ℹ️ MPPT strings: not found - no MPPT view (check the PV string group in InverterHub or choose the variables below).');
+    }
+
     /** Verbindungsstatus aller Datenquellen (SUITE.md "Verbund-Verbindungen sichtbar machen" + "Wert kommt automatisch"). */
     private function sourcesStatusLines(array &$elements): string
     {
@@ -786,6 +804,7 @@ class NRGDashboardPVMonitor extends IPSModule
         $lines[] = $this->varSourceLine($elements, 'BatPowerID', NRGDASH_Text::t('Battery power'), $this->BatPowerID(), NRGDASH_Text::t('not found - the battery tab is missing.'));
         $lines[] = $this->varSourceLine($elements, 'SocID', NRGDASH_Text::t('Battery state of charge'), $this->SocID(), NRGDASH_Text::t('not found - no SOC history.'));
         $lines[] = $this->varSourceLine($elements, 'GridPowerID', NRGDASH_Text::t('Grid power'), $this->GridPowerID(), NRGDASH_Text::t('not found - no grid import bar in the electricity price tab.'));
+        $lines[] = $this->mpptSourceLine();
         $ems = $this->EmsInstanceID();
         $lines[] = $ems > 0
             ? NRGDASH_Text::t('🔗 EMS: %s (detected automatically, %s) - daily plan, scenarios.', $this->formInstanceLabel($ems), $this->formInstanceState($ems))
@@ -1344,6 +1363,12 @@ class NRGDashboardPVMonitor extends IPSModule
      */
     private function MpptPowerIDs(): array
     {
+        $auto = $this->MpptAutoPowerIDs();
+        return count($auto) > 0 ? $auto : $this->MpptManualPowerIDs();
+    }
+
+    private function MpptAutoPowerIDs(): array
+    {
         $out = [];
         if (function_exists('IHUBMON_GetDiagnostics')) {
             $ids = @IPS_GetInstanceListByModuleID(self::IHUBMON_GUID);
@@ -1400,14 +1425,17 @@ class NRGDashboardPVMonitor extends IPSModule
                 }
             }
         }
-        if (count($out) > 0) {
-            return $out;
-        }
+        return $out;
+    }
+
+    private function MpptManualPowerIDs(): array
+    {
         // Manueller Rueckfall (Store-Review-Checkliste Punkt 12,
         // "Neuinstallations-Simulation", 28.07.2026): ohne installierte
         // InverterHubMonitor-Instanz gab es bislang KEINEN Weg an MPPT-Daten
         // zu kommen, anders als bei PV/Batterie/SOC, die alle ein manuelles
         // Feld haben - echte Luecke, kein reines Anzeigeproblem.
+        $out = [];
         for ($i = 1; $i <= 4; $i++) {
             $vid = $this->readIntProperty('Mppt' . $i . 'ID', 0);
             if ($vid > 0 && IPS_VariableExists($vid)) {

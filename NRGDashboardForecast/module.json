@@ -4,8 +4,7 @@
   "type": 3,
   "vendor": "",
   "aliases": [
-    "NRG-Stack Energieprognose",
-    "PV-/Lastprognose"
+    "NRG-Stack Energieprognose"
   ],
   "url": "https://github.com/DG65/NRGDashboard",
   "parentRequirements": [],

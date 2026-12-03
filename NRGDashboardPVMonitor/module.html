@@ -4577,7 +4577,7 @@
 
       if (curTab === 'mpp' && (!lastData.mpptKeys || !lastData.mpptKeys.length)) {
         destroyChart();
-        el.innerHTML = '<div class="empty">' + tr('No MPPT strings found - install an InverterHubMonitor instance with diagnostic data') + '</div>';
+        el.innerHTML = '<div class="empty">' + tr('No MPPT strings found - check the PV string group in InverterHub or choose the variables in the form') + '</div>';
         return;
       }
       if (curTab === 'battery' && !lastData.hasBat && !lastData.hasSoc) {
