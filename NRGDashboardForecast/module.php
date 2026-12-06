@@ -212,6 +212,7 @@ class NRGDashboardForecast extends IPSModule
         $this->RegisterPropertyInteger('ActualPV', 0);
         $this->RegisterPropertyInteger('ActualLoad', 0);
         $this->RegisterAttributeString('MeasuredCache', '');
+        $this->RegisterAttributeString('UnitMemory', '');
 
         $this->RegisterAttributeString('ReviewHintDismissed', '0');
         $this->RegisterAttributeString('SeenNews', '');
@@ -902,27 +903,52 @@ class NRGDashboardForecast extends IPSModule
         return $f;
     }
 
+    /** Faktor aus einem Einheiten-Suffix (" W", "kW", "MW"); null bei anderem/leerem Suffix. */
+    private function factorFromSuffix(string $suffix)
+    {
+        $s = strtolower(trim($suffix));
+        if ($s === 'kw') { return 1000.0; }
+        if ($s === 'w')  { return 1.0; }
+        if ($s === 'mw') { return 1000000.0; }
+        return null;
+    }
+
     /**
-     * Automatische Einheiten-Erkennung: 1) Profil-Suffix ("W"/"kW"),
-     * 2) Groessenordnung der Tagesmaxima (letzte 7 Tage, < 100 -> kW), 3) W.
+     * Automatische Einheiten-Erkennung: 1) Suffix aus Profil oder Darstellung
+     * ("W"/"kW"/"MW", in Symcon 9 steht er meist in der Darstellung),
+     * 2) Groessenordnung der Tagesmaxima im Archiv (letzte 365 Tage, < 100 -> kW),
+     * 3) W. Eine einmal erkannte Einheit W wird je Variable gemerkt und kippt nie
+     * mehr auf kW (Schnee/dunkle Wochen: 18 W sind keine 18 kW, Forum 144394 #263).
      */
     private function autoPowerFactor(int $vid): float
     {
         $v    = IPS_GetVariable($vid);
         $prof = ($v['VariableCustomProfile'] !== '') ? $v['VariableCustomProfile'] : $v['VariableProfile'];
         if ($prof !== '' && IPS_VariableProfileExists($prof)) {
-            $suffix = strtolower(trim(IPS_GetVariableProfile($prof)['Suffix']));
-            if ($suffix === 'kw') { return 1000.0; }
-            if ($suffix === 'w')  { return 1.0; }
-            if ($suffix === 'mw') { return 1000000.0; }
+            $f = $this->factorFromSuffix((string) (IPS_GetVariableProfile($prof)['Suffix'] ?? ''));
+            if ($f !== null) { return $f; }
         }
+        if (function_exists('IPS_GetVariablePresentation')) {
+            $p = @IPS_GetVariablePresentation($vid);
+            if (is_array($p) && isset($p['SUFFIX'])) {
+                $f = $this->factorFromSuffix((string) $p['SUFFIX']);
+                if ($f !== null) { return $f; }
+            }
+        }
+        $mem = json_decode((string) $this->ReadAttributeString('UnitMemory'), true);
+        if (!is_array($mem)) { $mem = []; }
+        if (isset($mem[(string) $vid])) { return 1.0; }
         $aid = $this->getArchiveID();
         if ($aid > 0) {
-            $rows = @AC_GetAggregatedValues($aid, $vid, 1, strtotime('-7 days'), time(), 0);
+            $rows = @AC_GetAggregatedValues($aid, $vid, 1, strtotime('-365 days'), time(), 0);
             if (is_array($rows) && count($rows) > 0) {
                 $max = 0.0;
                 foreach ($rows as $r) { $max = max($max, (float) $r['Max']); }
                 if ($max > 0 && $max < 100) { return 1000.0; }
+                if ($max >= 100) {
+                    $mem[(string) $vid] = 1;
+                    $this->WriteAttributeString('UnitMemory', json_encode($mem));
+                }
             }
         }
         return 1.0;

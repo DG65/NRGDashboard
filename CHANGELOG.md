@@ -10,6 +10,10 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.17.14 (2026-12-06)
+
+- **Energieprognose: Die automatische Einheiten-Erkennung kippt bei Schnee oder dunklen Wochen nicht mehr von W auf kW (Forum 144394, Stefan).** Bei nur 18 W Leistung wurden daraus 18 kW, die Ist-Linie lief aus dem Bild und âPV Istâ zeigte 168 statt 0,17 kWh. Der Suffix wird jetzt auch aus der Darstellung der Variablen gelesen (in Symcon 9 steht er dort), die GrÃ¶Ãenordnung aus den letzten 365 statt 7 Tagen, und eine einmal erkannte Einheit W wird je Variable gemerkt.
+
 ## 0.17.13 (2026-12-03)
 
 - **Monitoring: Das Formular zeigt jetzt, welche MPPT-Stränge gefunden wurden (Forum 144915).** Neue Statuszeile unter „Datenquelle“. Der veraltete Hinweis, ohne InverterHubMonitor müssten die Stränge von Hand gewählt werden, ist korrigiert, ebenso der Text im leeren MPPT-Reiter. Die vier MPPT-Felder gelten nur, wenn automatisch nichts gefunden wird.
