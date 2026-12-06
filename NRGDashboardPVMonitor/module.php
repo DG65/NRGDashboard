@@ -2860,8 +2860,16 @@ class NRGDashboardPVMonitor extends IPSModule
             $batDis = max(0.0, $bat);
             $gridImp = max(0.0, -$grid);
             $gridExp = max(0.0, $grid);
-            $pvToLoad = max(0.0, $pv - $gridExp - $batCh);
-            $out[] = [$ts, round($pvToLoad + $batDis + $gridImp, 0)];
+            // Wie DayBalanceCurve(): Was die PV nach der Einspeisung noch hat, lädt zuerst die Batterie, der Rest der
+            // Ladung ist Netzladung und gehört NICHT zur Last (sonst zeigt die Last-Linie in Netzlade-Fenstern die
+            // Ladeleistung der Batterie mit, z. B. ~24 kW). Einspeisung über die PV hinaus kommt aus der Batterie.
+            $batChPv = min($batCh, max(0.0, $pv - $gridExp));
+            $netzladung = min(max(0.0, $batCh - $batChPv), $gridImp);
+            $batChPv = $batCh - $netzladung;
+            $batToGrid = min($batDis, max(0.0, $gridExp - $pv));
+            $gridExpPv = $gridExp - $batToGrid;
+            $pvToLoad = max(0.0, $pv - $gridExpPv - $batChPv);
+            $out[] = [$ts, round($pvToLoad + ($batDis - $batToGrid) + ($gridImp - $netzladung), 0)];
         }
         return $out;
     }

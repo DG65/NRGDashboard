@@ -10,6 +10,13 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.17.17 (2026-12-06)
+
+- Monitoring: Die „Last“-Linie im Tagesplan zeigt in Netzlade-Fenstern nicht mehr die Ladeleistung der
+  Batterie mit (zuvor z. B. ~24 kW statt der echten Last). Die Aufteilung folgt jetzt wie in der
+  Bilanzkurve: PV lädt zuerst die Batterie, der Rest der Ladung ist Netzladung und zählt nicht zur Last;
+  Einspeisung über die PV hinaus kommt aus der Batterie.
+
 ## 0.17.16 (2026-12-06)
 
 - Kacheln: feste Texte erscheinen auch dann deutsch, wenn Symcons `Translate()` im
