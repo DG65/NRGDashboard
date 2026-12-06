@@ -298,6 +298,7 @@
       "Super green — use preferentially": "Supergrün — bevorzugt nutzen",
       "Switch tabs automatically every 10 s (kiosk/demo mode, e.g. for a demo instance)": "Reiter automatisch alle 10 s weiterschalten (Kiosk-/Vorführmodus, z.B. für eine Demo-Instanz)",
       "Switching power %s kW": "Schaltleistung %s kW",
+      "Host is dark and gives the tile no text colour (e.g. WebView in IPS View): always use light text - ignored if \"light\" is set above": "Host ist dunkel und gibt der Kachel keine Textfarbe vor (z. B. WebView in IPS View): immer helle Schrift verwenden - wird ignoriert, wenn oben „hell“ gewählt ist",
       "Symcon interface is set to light (for theme-dependent text colors, e.g. Sankey labels - Symcon offers the tile no automatic detection)": "Symcon-Oberfläche ist auf Hell gestellt (für theme-abhängige Textfarben, z.B. Sankey-Beschriftung - Symcon bietet der Kachel keine automatische Erkennung an)",
       "Tab bar animation": "Reiterleisten-Animation",
       "Take plant capacity from forecast module (%s kWp)": "Anlagenleistung aus Prognose-Modul übernehmen (%s kWp)",

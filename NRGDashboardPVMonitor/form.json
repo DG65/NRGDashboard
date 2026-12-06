@@ -410,6 +410,11 @@
         },
         {
           "type": "CheckBox",
+          "name": "DarkTheme",
+          "caption": "Host is dark and gives the tile no text colour (e.g. WebView in IPS View): always use light text - ignored if \"light\" is set above"
+        },
+        {
+          "type": "CheckBox",
           "name": "AutoCycleTabs",
           "caption": "Switch tabs automatically every 10 s (kiosk/demo mode, e.g. for a demo instance)"
         }

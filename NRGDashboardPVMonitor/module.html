@@ -5007,6 +5007,10 @@
       // data-anim-Varianten bzw. body.light-Hintergrund).
       document.getElementById('tabsWrap').setAttribute('data-anim', ['spring', 'flip', 'scale', 'blur'][d.tabAnim || 0] || 'spring');
       document.body.classList.toggle('light', !!d.lightTheme);
+      // Erzwungen dunkel (z. B. WebView in IPS View, Forum 144394 #266/#268): dort erbt die
+      // Seite kein helles Textgrau vom Host, Legende/Menues waeren schwarz auf dunkel.
+      // Nur mit gesetzter Option und nur, wenn nicht "hell" gewaehlt ist.
+      document.body.style.color = (d.darkTheme && !d.lightTheme) ? '#e8e8e8' : '';
       if (d.bg) { document.body.style.background = d.bg; }
       // Automatisches Reiter-Durchschalten (01.09.2026, Dietmar: "die PV
       // Monitor Kachel alle 10 s auf das nächste Diagramm durchschalten

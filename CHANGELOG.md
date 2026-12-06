@@ -10,6 +10,10 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.17.15 (2026-12-06)
+
+- **Monitoring: neue Option âHost ist dunkel und gibt der Kachel keine Textfarbe vorâ (Forum 144394, Christoph).** In einem WebView-Element von IPS View erbt die Kachel keine helle Schrift, Legende, Datumsleiste und MenÃ¼s waren schwarz auf dunklem Grund. Mit der Option bekommt die Kachel eine helle Textfarbe. Sie gilt nicht, wenn âSymcon-OberflÃ¤che ist auf Hell gestelltâ gewÃ¤hlt ist, der Hintergrund bleibt transparent.
+
 ## 0.17.14 (2026-12-06)
 
 - **Energieprognose: Die automatische Einheiten-Erkennung kippt bei Schnee oder dunklen Wochen nicht mehr von W auf kW (Forum 144394, Stefan).** Bei nur 18 W Leistung wurden daraus 18 kW, die Ist-Linie lief aus dem Bild und âPV Istâ zeigte 168 statt 0,17 kWh. Der Suffix wird jetzt auch aus der Darstellung der Variablen gelesen (in Symcon 9 steht er dort), die GrÃ¶Ãenordnung aus den letzten 365 statt 7 Tagen, und eine einmal erkannte Einheit W wird je Variable gemerkt.

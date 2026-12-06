@@ -572,6 +572,7 @@ class NRGDashboardPVMonitor extends IPSModule
         // Query-Parameter, prefers-color-scheme spiegelt nur die
         // Betriebssystem-Einstellung, nicht Symcons eigenen Umschalter).
         $this->RegisterPropertyBoolean('LightTheme', false);
+        $this->RegisterPropertyBoolean('DarkTheme', false);
         // Automatisches Reiter-Durchschalten (01.09.2026, Dietmar: "die PV
         // Monitor Kachel alle 10 s auf das nächste Diagramm durchschalten
         // lassen") - Default AUS, damit die normale Anzeige nicht ungefragt
@@ -4929,6 +4930,7 @@ class NRGDashboardPVMonitor extends IPSModule
             // Manuelle Theme-Angabe statt Erkennung (siehe Kommentar bei
             // RegisterPropertyBoolean('LightTheme',...) in Create()).
             'lightTheme' => (bool) $this->ReadPropertyBoolean('LightTheme'),
+            'darkTheme'  => (bool) $this->ReadPropertyBoolean('DarkTheme'),
             'autoCycleTabs' => (bool) $this->ReadPropertyBoolean('AutoCycleTabs'),
             'hasPv'    => $pvID > 0,
             'hasYearHistory' => count($this->ManualHistory()) > 0,

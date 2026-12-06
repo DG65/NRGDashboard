@@ -149,6 +149,7 @@
             "Highcharts (loaded from the internet, own license required)": "Highcharts (vom Internet nachgeladen, eigene Lizenz erforderlich)",
             "Hold battery (grid import)": "Akku halten (Netzbezug)",
             "Honest gaps instead of invented zeros": "Ehrliche Lücken statt erfundener Nullen",
+            "Host is dark and gives the tile no text colour (e.g. WebView in IPS View): always use light text - ignored if \"light\" is set above": "Host ist dunkel und gibt der Kachel keine Textfarbe vor (z. B. WebView in IPS View): immer helle Schrift verwenden - wird ignoriert, wenn oben „hell“ gewählt ist",
             "House consumption": "Hausverbrauch",
             "IPSView/popup: the tile also runs as a standalone web page at http://<Symcon-IP>:3777%s (auto-refresh every 30 s). In IPSView, place a WebView element on a popup page and enter this URL. Note: WebHooks can be reached on the local network without logging in.": "IPSView/Popup: Die Kachel läuft auch als eigenständige Webseite unter http://<IPS-IP>:3777%s (Auto-Aktualisierung alle 30 s). In IPSView ein WebView-Element auf eine Popup-Seite legen und diese URL eintragen. Hinweis: WebHooks sind im lokalen Netz ohne Anmeldung erreichbar.",
             "Implausible archive value discarded: variable #%d, %s, max=%.0f W": "Unplausibler Archivwert verworfen: Variable #%d, %s, Max=%.0f W",
