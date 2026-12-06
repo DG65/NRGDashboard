@@ -28,7 +28,7 @@
   <!--NRGDASH_TEXTS-->
   <script>
     // Texte: Uebersetzungen kommen als window.NRGDASH_TEXTS (Schluessel = englischer Quelltext); ohne Tabelle erscheint der Quelltext.
-    function tr(s) { return (window.NRGDASH_TEXTS && window.NRGDASH_TEXTS[s]) || s; }
+    function tr(s) { var t = window.NRGDASH_TEXTS && window.NRGDASH_TEXTS[s]; if (t && t !== s) { return t; } var d = window.NRGDASH_DE; if (d && d[s] && /^de/i.test(navigator.language || '')) { return d[s]; } return t || s; }
     var CAT_COLOR = {
       pv: 0xF2C230, inverter: 0xE8823C, battery: 0x5FCB6B, grid: 0x4AA3E0,
       house: 0xE8A23C, consumer: 0x90A4AE, wallbox: 0x9575CD, vehicle: 0x4DD0E1,

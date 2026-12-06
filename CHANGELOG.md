@@ -10,6 +10,14 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.17.16 (2026-12-06)
+
+- Kacheln: feste Texte erscheinen auch dann deutsch, wenn Symcons `Translate()` im
+  jeweiligen Aufruf (WebHook-Seite, z. B. IPS-View-WebView, oder Kachel in fremder
+  Sitzung) Englisch liefert. Das HTML enthält zusätzlich die deutsche Tabelle aus der
+  `locale.json`; `tr()` nimmt sie, wenn der Server nichts übersetzt hat und die
+  Browsersprache Deutsch ist. Gilt für alle acht Kachel-Module.
+
 ## 0.17.15 (2026-12-06)
 
 - **Monitoring: neue Option âHost ist dunkel und gibt der Kachel keine Textfarbe vorâ (Forum 144394, Christoph).** In einem WebView-Element von IPS View erbt die Kachel keine helle Schrift, Legende, Datumsleiste und MenÃ¼s waren schwarz auf dunklem Grund. Mit der Option bekommt die Kachel eine helle Textfarbe. Sie gilt nicht, wenn âSymcon-OberflÃ¤che ist auf Hell gestelltâ gewÃ¤hlt ist, der Hintergrund bleibt transparent.

@@ -1152,7 +1152,7 @@
 <script>
 // Texte: PHP liefert die Uebersetzungen (window.NRGDASH_TEXTS), die englischen Quelltexte sind die Schluessel.
 // Fehlt die Tabelle (z. B. beim Oeffnen der Datei ohne PHP), erscheint der englische Quelltext.
-function tr(s) { return (window.NRGDASH_TEXTS && window.NRGDASH_TEXTS[s]) || s; }
+function tr(s) { var t = window.NRGDASH_TEXTS && window.NRGDASH_TEXTS[s]; if (t && t !== s) { return t; } var d = window.NRGDASH_DE; if (d && d[s] && /^de/i.test(navigator.language || '')) { return d[s]; } return t || s; }
 // sprintf light: ersetzt %s und %d der Reihe nach
 function fmt(s) {
   var a = Array.prototype.slice.call(arguments, 1), i = 0;

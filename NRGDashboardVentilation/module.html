@@ -37,7 +37,7 @@
 <div id="grid"></div>
 <div id="msg" style="display:none"></div>
 <script>
-function tr(s) { return (window.NRGDASH_TEXTS && window.NRGDASH_TEXTS[s]) || s; }
+function tr(s) { var t = window.NRGDASH_TEXTS && window.NRGDASH_TEXTS[s]; if (t && t !== s) { return t; } var d = window.NRGDASH_DE; if (d && d[s] && /^de/i.test(navigator.language || '')) { return d[s]; } return t || s; }
 function fmt(s) { var a = Array.prototype.slice.call(arguments, 1), i = 0; return s.replace(/%[sd]/g, function () { return a[i++]; }); }
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 

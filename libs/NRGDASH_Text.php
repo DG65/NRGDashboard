@@ -163,7 +163,42 @@ final class NRGDASH_Text
     public static function kachelHtml(string $html, array $schluessel): string
     {
         $tabelle = self::tabelle($schluessel);
-        $json = json_encode($tabelle, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
-        return str_replace('<!--NRGDASH_TEXTS-->', '<script>window.NRGDASH_TEXTS = ' . $json . ';</script>', $html);
+        $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG;
+        $skript = '<script>window.NRGDASH_TEXTS = ' . json_encode($tabelle, $flags) . ';';
+        // Deutsche Tabelle direkt aus der locale.json des Moduls: Translate() liefert je nach Aufrufer (WebHook-Seite,
+        // Kachel in fremder Sitzung) Englisch. tr() greift darauf zurueck, wenn der Server nichts uebersetzt hat und
+        // die Browsersprache Deutsch ist (0.17.16).
+        $de = self::deutscheTabelle($schluessel);
+        if ($de !== []) {
+            $skript .= ' window.NRGDASH_DE = ' . json_encode($de, $flags) . ';';
+        }
+        return str_replace('<!--NRGDASH_TEXTS-->', $skript . '</script>', $html);
+    }
+
+    /**
+     * Deutsche Uebersetzungen der Kachel-Texte aus der locale.json des aufrufenden Moduls (nur Eintraege, die sich vom
+     * Quelltext unterscheiden). Leer, wenn die Datei fehlt oder kein Modul im Aufrufstapel steht.
+     * @param string[] $schluessel
+     */
+    private static function deutscheTabelle(array $schluessel): array
+    {
+        [, , $objekt] = self::kontext();
+        if ($objekt === null) {
+            return [];
+        }
+        try {
+            $datei = dirname((new \ReflectionClass($objekt))->getFileName()) . '/locale.json';
+            $roh = is_file($datei) ? json_decode((string) file_get_contents($datei), true) : null;
+        } catch (\Throwable $e) {
+            return [];
+        }
+        $de = $roh['translations']['de'] ?? [];
+        $aus = [];
+        foreach ($schluessel as $s) {
+            if (isset($de[$s]) && $de[$s] !== $s) {
+                $aus[$s] = $de[$s];
+            }
+        }
+        return $aus;
     }
 }
