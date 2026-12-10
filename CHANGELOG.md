@@ -10,6 +10,12 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.17.18 (2026-12-10)
+
+- Monitoring: Der Strompreis im Tagesplan wechselt jetzt genau am Slot-Beginn (zuvor 5 Minuten zu früh, wenn
+  feinere Messlinien im Diagramm lagen). Beim Auffüllen auf das feine Raster galt der nächstgelegene statt
+  des laufenden Slots.
+
 ## 0.17.17 (2026-12-06)
 
 - Monitoring: Die „Last“-Linie im Tagesplan zeigt in Netzlade-Fenstern nicht mehr die Ladeleistung der

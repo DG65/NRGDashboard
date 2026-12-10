@@ -2568,13 +2568,13 @@
         if (c.step <= raster * 1.5) { return; }
         var pts = c.pts, out = [], j = 0;
         var stufe = !!c.s.step;
-        // Stufen gelten fuer ihr ganzes Zeitfenster (am Rand: slotStart/slotEnd oder ein halber Schritt), lineare Kurven nur zwischen
-        // ihrem ersten und letzten Punkt (nicht ueber die Daten hinaus verlaengern).
+        // Stufen gelten fuer ihr ganzes Zeitfenster (am Rand: slotStart/slotEnd; ohne diese Angaben liegt jeder Punkt am Slot-Beginn und
+        // gilt einen Schritt lang), lineare Kurven nur zwischen ihrem ersten und letzten Punkt (nicht ueber die Daten hinaus verlaengern).
         var von = pts[0].t, bis = pts[pts.length - 1].t;
         if (stufe) {
           var s0 = pts[0].src, s1 = pts[pts.length - 1].src;
-          von = (s0 && typeof s0.slotStart === 'number') ? s0.slotStart : von - c.step / 2;
-          bis = (s1 && typeof s1.slotEnd === 'number') ? s1.slotEnd - 1 : bis + c.step / 2;
+          von = (s0 && typeof s0.slotStart === 'number') ? s0.slotStart : von;
+          bis = (s1 && typeof s1.slotEnd === 'number') ? s1.slotEnd - 1 : bis + c.step - 1;
         }
         var t0 = Math.ceil((von - phase) / raster) * raster + phase;
         // Liegen die Fenstergrenzen auf dem Raster, wechselt die Stufe AM Rasterpunkt ('hold'); liegen die Rasterpunkte in der Mitte
@@ -2590,13 +2590,14 @@
           var a = pts[j], b = pts[j + 1];
           var wert, proto = a.src;
           if (stufe) {
-            // Stufe: Wert des Zeitfensters. Mit slotStart/slotEnd gilt das Fenster, das g enthaelt, sonst der naechste Punkt.
+            // Stufe: Wert des Zeitfensters. Mit slotStart/slotEnd gilt das Fenster, das g enthaelt (sonst der naechste Punkt), ohne
+            // diese Angaben der Punkt, dessen Slot gerade laeuft - nie der naechstgelegene, sonst wechselt der Preis zu frueh (0.17.18).
             var hit = null;
             for (var q = Math.max(0, j - 1); q <= Math.min(pts.length - 1, j + 1); q++) {
               var sp = pts[q].src;
               if (sp && typeof sp.slotStart === 'number' && g >= sp.slotStart && g < sp.slotEnd) { hit = pts[q]; }
             }
-            if (!hit) { hit = (b && Math.abs(b.t - g) < Math.abs(g - a.t)) ? b : a; }
+            if (!hit) { hit = (a.src && typeof a.src.slotStart === 'number' && b && Math.abs(b.t - g) < Math.abs(g - a.t)) ? b : a; }
             wert = hit.v; proto = hit.src;
           } else if (b && a.t <= g && b.t > a.t && (b.t - a.t) <= c.step * 2.5 && typeof a.v === 'number' && typeof b.v === 'number') {
             wert = a.v + (b.v - a.v) * (g - a.t) / (b.t - a.t);
