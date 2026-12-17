@@ -10,6 +10,16 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.17.19 (2026-12-17)
+
+- Energiefluss-Kachel: Bei jeder Aktualisierung wurden alle Symbole, die Diagnoseliste und das Haus-Symbol in der Mitte
+  neu gezeichnet (rund 80 Elemente), auf der eigenständigen Seite (IPSView/Browser) alle 30 Sekunden sichtbar. Jetzt
+  werden Symbole nur noch bei Änderung von Symbol oder Ladestand gezeichnet, die Diagnoseliste ersetzt nur geänderte
+  Zeilen; sonst ändern sich nur die Zahlenwerte.
+- Monitoring: Kommen neue Werte von selbst (Abruf der eigenständigen Seite, Push), setzt sich das Diagramm ohne
+  Einblendanimation neu, statt sich jedes Mal von neuem aufzubauen. Gilt für Highcharts und ECharts. Beim Wechsel von
+  Reiter oder Tag bleibt die Animation wie bisher.
+
 ## 0.17.18 (2026-12-10)
 
 - Monitoring: Der Strompreis im Tagesplan wechselt jetzt genau am Slot-Beginn (zuvor 5 Minuten zu früh, wenn

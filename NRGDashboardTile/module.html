@@ -3028,8 +3028,14 @@ function updateOuterNode(refs, item) {
   updateSpoke(refs.spoke, color, magnitude, active, flowing, item.dir(w), item.peakTodayW);
   updateNodeAura(refs, magnitude, active, color);
 
-  refs.iconG.textContent = '';
-  ICONS[item.icon](refs.iconG, item.soc ?? null);
+  // Symbol nur neu zeichnen, wenn sich Symbol oder Ladestand aendern (0.17.19): bei jedem Update alles ersetzen liess die
+  // Symbole der eigenstaendigen Seite (IPSView/Browser) alle 30 s sichtbar neu aufbauen.
+  const iconKey = item.icon + '|' + (item.soc ?? '');
+  if (refs.__iconKey !== iconKey) {
+    refs.__iconKey = iconKey;
+    refs.iconG.textContent = '';
+    ICONS[item.icon](refs.iconG, item.soc ?? null);
+  }
   refs.isGrid = item.function === 'grid';
   refs.priceNow = item.priceNow != null ? item.priceNow : null;
   refs.feedInTariff = item.feedInTariff != null ? item.feedInTariff : null;
@@ -3513,7 +3519,9 @@ function renderDiagnostics(entries) {
   badge.classList.toggle('level-kritisch', worst === 'kritisch');
   document.getElementById('diagBadgeText').textContent = entries.length;
 
-  panel.innerHTML = entries.map(function (e) {
+  // Zeilen nur dort ersetzen, wo sich der Inhalt aendert (0.17.19) - das Panel komplett neu zu setzen liess es bei jeder Aktualisierung
+  // der eigenstaendigen Seite sichtbar neu aufbauen.
+  const rows = entries.map(function (e) {
     const color = e.level ? ({ normal: '#3a3', 'auffaellig': '#c9a227', 'kritisch': '#c33' }[e.level] || '#999') : '#999';
     const levelText = e.level ? (DIAG_LEVEL_LABEL[e.level] || e.level) : tr('no rating');
     return '<div class="diag-row">' +
@@ -3522,7 +3530,17 @@ function renderDiagnostics(entries) {
       '<div class="diag-value">' + diagValueText(e) + ' — ' + levelText + '</div>' +
       (e.reason ? '<div class="diag-reason">' + e.reason + '</div>' : '') +
       '</div>';
-  }).join('');
+  });
+  while (panel.children.length > rows.length) { panel.removeChild(panel.lastChild); }
+  rows.forEach(function (html, i) {
+    const cur = panel.children[i];
+    if (cur && cur.__html === html) { return; }
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    const row = tmp.firstChild;
+    row.__html = html;
+    if (cur) { panel.replaceChild(row, cur); } else { panel.appendChild(row); }
+  });
 }
 
 /* ======================================================================
@@ -3625,6 +3643,10 @@ function restoreCenterForLevel1() {
 function setCenterIcon(iconName) {
   const g = document.getElementById('center-icon');
   if (!g) { return; }
+  // Unveraendertes Symbol nicht neu zeichnen (0.17.19) - restoreCenterForLevel1() ruft das bei jeder Aktualisierung auf.
+  const key = iconName || '';
+  if (g.__iconName === key && g.childNodes.length) { return; }
+  g.__iconName = key;
   g.textContent = '';
   if (iconName && ICONS[iconName]) {
     ICONS[iconName](g, null);

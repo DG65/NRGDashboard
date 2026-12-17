@@ -1305,6 +1305,29 @@
       };
     })();
 
+    // Stille Aktualisierung (0.17.19): kommen neue Werte von selbst (Abruf der eigenstaendigen Seite, Push), wird das Diagramm
+    // ohne Einblendanimation neu gesetzt - sonst baut es sich bei jeder Aktualisierung sichtbar von neuem auf.
+    var quietRefresh = false;
+    function ecInit(el, theme, opts) {
+      var c = echarts.init(el, theme, opts);
+      var so = c.setOption;
+      c.setOption = function (o, a, b) {
+        if (quietRefresh && o && typeof o === 'object' && !Array.isArray(o)) { o.animation = false; }
+        return so.call(this, o, a, b);
+      };
+      return c;
+    }
+    function renderQuiet() {
+      var hc = window.Highcharts;
+      quietRefresh = true;
+      if (hc && hc.setOptions) { hc.setOptions({ chart: { animation: false }, plotOptions: { series: { animation: false } } }); }
+      try { render(); }
+      finally {
+        quietRefresh = false;
+        if (hc && hc.setOptions) { hc.setOptions({ chart: { animation: true }, plotOptions: { series: { animation: true } } }); }
+      }
+    }
+
     function destroyChart() {
       if (chart) { try { if (chartEngine === 'highcharts') { chart.destroy(); } else { chart.dispose(); } } catch (e) {} }
       chart = null; chartEngine = null;
@@ -1685,7 +1708,7 @@
         // (Dietmars Vergleichsscreenshot, 28.07.2026: ECharts-Linien wirkten
         // deutlich kraeftiger als bei Highcharts, obwohl beide dieselbe
         // lineStyle.width nutzen).
-        chart = echarts.init(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 });
+        chart = ecInit(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 });
         chartEngine = 'echarts';
       }
       var ax = axisConfig(tab);
@@ -2192,7 +2215,7 @@
 
     function renderBarECharts(el, tab) {
       if (chart && chartEngine !== 'echarts') { destroyChart(); }
-      if (!chart) { el.innerHTML = ''; chart = echarts.init(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 }); chartEngine = 'echarts'; }
+      if (!chart) { el.innerHTML = ''; chart = ecInit(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 }); chartEngine = 'echarts'; }
       var rows = buildEnergyRows(tab);
       renderLegend(tab, rows.series.map(function (s) { return { name: s.name, color: s.color }; }));
       var visSeries = rows.series.filter(function (s) { return isVisible(s.name); });
@@ -2371,7 +2394,7 @@
     function renderAmpelChartEC(el, segments, start, end, showAxis) {
       if (el._ampelChart) { el._ampelChart.dispose(); el._ampelChart = null; }
       el.innerHTML = '';
-      var inst = echarts.init(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 });
+      var inst = ecInit(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 });
       el._ampelChart = inst;
       var areas = (segments || []).map(function (s) {
         var from = Math.max(s.from, start), to = Math.min(s.to, end);
@@ -2689,7 +2712,7 @@
       if (chart && chartEngine !== 'echarts') { destroyChart(); }
       if (!chart) {
         el.innerHTML = '';
-        chart = echarts.init(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 });
+        chart = ecInit(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 });
         chartEngine = 'echarts';
       }
       var allSeries = planSeries(dp);
@@ -2999,7 +3022,7 @@
 
     function renderScenariosECharts(el, scenarios) {
       if (chart && chartEngine !== 'echarts') { destroyChart(); }
-      if (!chart) { el.innerHTML = ''; chart = echarts.init(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 }); chartEngine = 'echarts'; }
+      if (!chart) { el.innerHTML = ''; chart = ecInit(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 }); chartEngine = 'echarts'; }
       var sd = scenarioSeriesData(scenarios);
       var keys = sd.keys, allSeries = sd.allSeries, first = sd.first;
       renderLegend('scenarios', allSeries.map(function (s) { return { name: s.name, color: s.color }; }));
@@ -3443,7 +3466,7 @@
     }
     function renderYearCompareECharts(el, data, unit, values) {
       if (chart && chartEngine !== 'echarts') { destroyChart(); }
-      if (!chart) { el.innerHTML = ''; chart = echarts.init(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 }); chartEngine = 'echarts'; }
+      if (!chart) { el.innerHTML = ''; chart = ecInit(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 }); chartEngine = 'echarts'; }
       // Jahreslinien ueber (hoeheres z als) Mittelwert/Erwartung zeichnen
       // (Dietmar, 31.07.2026, Screenshot-Befund: bei nur 1-2 Jahren
       // Historie faellt der Mittelwert oft exakt mit der einzigen
@@ -3929,7 +3952,7 @@
 
     function renderBalanceDay(el, curve, totals) {
       if (chart && chartEngine !== 'echarts') { destroyChart(); }
-      if (!chart) { el.innerHTML = ''; chart = echarts.init(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 }); chartEngine = 'echarts'; }
+      if (!chart) { el.innerHTML = ''; chart = ecInit(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 }); chartEngine = 'echarts'; }
 
       renderLegend('balance', balanceLegendList(curve));
       var showSoc = balanceHasSoc(curve) && isVisible(SOC_NAME);
@@ -4027,7 +4050,7 @@
 
     function renderBalanceBars(el, bars, granularity) {
       if (chart && chartEngine !== 'echarts') { destroyChart(); }
-      if (!chart) { el.innerHTML = ''; chart = echarts.init(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 }); chartEngine = 'echarts'; }
+      if (!chart) { el.innerHTML = ''; chart = ecInit(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 }); chartEngine = 'echarts'; }
 
       renderLegend('balance', BALANCE_SERIES.map(function (s) { return { name: s.name, color: s.color }; }));
 
@@ -4233,7 +4256,7 @@
 
     function renderSankeyECharts(el, flow) {
       if (chart && chartEngine !== 'echarts') { destroyChart(); }
-      if (!chart) { el.innerHTML = ''; chart = echarts.init(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 }); chartEngine = 'echarts'; }
+      if (!chart) { el.innerHTML = ''; chart = ecInit(el, null, { renderer: 'canvas', devicePixelRatio: window.devicePixelRatio || 2 }); chartEngine = 'echarts'; }
       var lk = sankeyLookups(flow);
       var totalIn = flow.totalIn || 0;
       // Beschriftung der letzten Spalte NACH LINKS INS Diagramm statt nach
@@ -4996,6 +5019,7 @@
         if (curView === 'day') { render(); }
         return;
       }
+      var quietUpdate = !!lastData;
       lastData = d;
       if (typeof d.seq === 'number') { lastSeq = d.seq; }
       balanceApplyColors(d.balanceColors);
@@ -5037,7 +5061,7 @@
       // 0x0 grossen Container liefert eine leere Zeichenflaeche, die ein
       // spaeteres resize() nicht zuverlaessig repariert. Deshalb den ersten
       // Render-Aufruf einen Frame verzoegern.
-      requestAnimationFrame(function () { render(); });
+      requestAnimationFrame(function () { if (quietUpdate) { renderQuiet(); } else { render(); } });
     }
 
     document.getElementById('prev').onclick = function () {
