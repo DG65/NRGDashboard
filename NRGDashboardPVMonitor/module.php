@@ -687,12 +687,25 @@ class NRGDashboardPVMonitor extends IPSModule
     }
 
     /**
+     * Fuer die Fehlersuche (0.17.20): jeden Abruf der eigenstaendigen Seite im Debug vermerken - Seitenaufruf (die ganze Seite wird
+     * geladen) getrennt von Datenabruf (?json=1) und Aktion. So sieht man, ob ein Fremdsystem (z. B. IPSView) die Seite regelmaessig
+     * komplett neu laedt.
+     */
+    private function hookDebug(): void
+    {
+        $art = isset($_GET['json']) ? 'Daten' : (isset($_GET['action']) ? 'Aktion' : 'SEITE');
+        $ua = substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 90);
+        $this->SendDebug('Hook', sprintf('%s seq=%s von %s UA=%s', $art, (string) ($_GET['seq'] ?? '-'), (string) ($_SERVER['REMOTE_ADDR'] ?? '?'), $ua), 0);
+    }
+
+    /**
      * Liefert die Kachel als eigenstaendige Webseite (fuer IPSView-WebView/
      * Popup oder jeden Browser). Aufruf: /hook/nrgdashpvmonitor<InstanzID>.
      * Mit ?json=1 werden nur die Daten geliefert (fuer die Auto-Aktualisierung).
      */
     public function ProcessHookData()
     {
+        $this->hookDebug();
         // Einfuehrungs-Tour bestaetigt (29.08.2026) - vom Tour-Overlay in
         // module.html per fetch() aufgerufen, siehe Create()/dismissTour().
         if (isset($_GET['dismissTour']) && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {

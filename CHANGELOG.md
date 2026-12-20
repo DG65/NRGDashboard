@@ -10,6 +10,12 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.17.20 (2026-12-20)
+
+- Fehlersuche: Energiefluss-Kachel und PV-Monitor vermerken jeden Abruf ihrer eigenständigen Seite im Debug der Instanz
+  (Meldung „Hook“): ganzer Seitenaufruf (SEITE), Datenabruf (Daten) oder Aktion, dazu Adresse und Browserkennung des
+  Aufrufers. So lässt sich erkennen, ob ein Fremdsystem wie IPSView die Seite regelmäßig komplett neu lädt.
+
 ## 0.17.19 (2026-12-17)
 
 - Energiefluss-Kachel: Bei jeder Aktualisierung wurden alle Symbole, die Diagnoseliste und das Haus-Symbol in der Mitte
