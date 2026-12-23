@@ -315,7 +315,7 @@
             "Level 1: \"%s\" hidden - positive member of \"%s\", reachable one level deeper there": "Ebene 1: \"%s\" ausgeblendet - positives Mitglied von \"%s\", dort eine Ebene tiefer erreichbar",
             "License: PolyForm Noncommercial 1.0.0 — free for private and non-commercial use; commercial use requires a separate license from the rights holder.": "Lizenz: PolyForm Noncommercial 1.0.0 — privat und nicht-kommerziell frei nutzbar, für den gewerblichen Einsatz braucht es eine gesonderte Lizenz vom Rechteinhaber.",
             "Lighting": "Beleuchtung",
-            "Limits how often the tile receives updates and saves data traffic (e.g. via Symcon Connect). Only the latest state is sent, and only when something changed. 0 = every change immediately, as before version 0.12.0. Default: 5 seconds.": "Begrenzt, wie oft die Kachel Aktualisierungen bekommt, und spart Datenverkehr (z. B. über Symcon Connect). Gesendet wird nur der letzte Stand, und nur wenn sich etwas geändert hat. 0 = jede Änderung sofort, wie vor Version 0.12.0. Standard: 5 Sekunden.",
+            "Limits how often the tile receives updates and saves data traffic (e.g. via Symcon Connect). Only the latest state is sent, and only when something changed. 0 = every change immediately, as before version 0.12.0. Default: 2 seconds.": "Begrenzt, wie oft die Kachel Aktualisierungen bekommt, und spart Datenverkehr (z. B. über Symcon Connect). Gesendet wird nur der letzte Stand, und nur wenn sich etwas geändert hat. 0 = jede Änderung sofort, wie vor Version 0.12.0. Standard: 2 Sekunden.",
             "Little pile": "Häufchen",
             "Loading …": "Lädt …",
             "M/D": "D.M.",

@@ -821,7 +821,7 @@ class NRGDashboardTile extends IPSModule
         // direkt im WebFront stoppen, nicht nur ueber die Konsole.
         $this->RegisterTimer('NRGDASH_Refresh', 0, 'NRGDASH_Discover($_IPS[\'TARGET\']);');
         // Drosselung der Aktualisierungen an die Kachel (0.12.0, Symcon-Connect-Limit): Mindestabstand in Sekunden, 0 = aus (wie bis 0.11.9).
-        $this->RegisterPropertyInteger('PushMinSec', 5);
+        $this->RegisterPropertyInteger('PushMinSec', 2);
         $this->RegisterTimer('NRGDASH_Push', 0, 'NRGDASH_FlushPush($_IPS[\'TARGET\']);');
         // Deklariert die Instanz als HTML-SDK-Kachel (GetVisualizationTile()
         // liefert den Inhalt). Ohne diesen Aufruf bindet WebFront die
@@ -930,7 +930,7 @@ class NRGDashboardTile extends IPSModule
     /** Paket an die Kachel: gedrosselt und nur bei Aenderung, siehe libs/Push.php. $force = sofort (Bedienung). */
     private function pushTile(bool $force = false): void
     {
-        $this->pushThrottled(fn () => $this->buildPayload(), 'NRGDASH_Push', $this->readIntProperty('PushMinSec', 5), $force, ['renderedAt']);
+        $this->pushThrottled(fn () => $this->buildPayload(), 'NRGDASH_Push', $this->readIntProperty('PushMinSec', 2), $force, ['renderedAt']);
     }
 
     /** Nachlaufendes Paket nach einer Drosselung (Timer NRGDASH_Push), damit der letzte Stand sicher ankommt. */

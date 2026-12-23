@@ -65,7 +65,7 @@
       "Implausible archive value discarded: variable #%d, %s, max=%.0f W": "Unplausibler Archivwert verworfen: Variable #%d, %s, Max=%.0f W",
       "Labels (text color: automatic, light or dark)": "Beschriftung (Schriftfarbe: automatisch, hell oder dunkel)",
       "Light (for dark tiles)": "Hell (für dunkle Kacheln)",
-      "Limits how often the tile receives updates and saves data traffic (e.g. via Symcon Connect). Only the latest state is sent, and only when something changed. 0 = every change immediately, as before version 0.12.0. Default: 5 seconds.": "Begrenzt, wie oft die Kachel Aktualisierungen bekommt, und spart Datenverkehr (z. B. über Symcon Connect). Gesendet wird nur der letzte Stand, und nur wenn sich etwas geändert hat. 0 = jede Änderung sofort, wie vor Version 0.12.0. Standard: 5 Sekunden.",
+      "Limits how often the tile receives updates and saves data traffic (e.g. via Symcon Connect). Only the latest state is sent, and only when something changed. 0 = every change immediately, as before version 0.12.0. Default: 30 seconds.": "Begrenzt, wie oft die Kachel Aktualisierungen bekommt, und spart Datenverkehr (z. B. über Symcon Connect). Gesendet wird nur der letzte Stand, und nur wenn sich etwas geändert hat. 0 = jede Änderung sofort, wie vor Version 0.12.0. Standard: 30 Sekunden.",
       "Line is switched OFF (switch “%s” in the WebFront double arrow or as an instance variable)": "Linie ist AUSGESCHALTET (Schalter „%s“ im WebFront-Doppelpfeil bzw. als Instanzvariable)",
       "Line is switched on": "Linie ist eingeschaltet",
       "Line width": "Linienstaerke",

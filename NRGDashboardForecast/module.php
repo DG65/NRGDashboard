@@ -189,7 +189,7 @@ class NRGDashboardForecast extends IPSModule
         // Gemeinsame Texte aus libs/FormLayout.php und libs/FormStatus.php (NRGDASH_Text): Uebersetzer eintragen, bis das Modul selbst umgestellt ist
         NRGDASH_Text::setzen(fn (string $text): string => $this->Translate($text));
         // Drosselung der Aktualisierungen an die Kachel (0.12.0, Symcon-Connect-Limit): Mindestabstand in Sekunden, 0 = aus (wie bis 0.11.9).
-        $this->RegisterPropertyInteger('PushMinSec', 5);
+        $this->RegisterPropertyInteger('PushMinSec', 30);
         $this->RegisterTimer('NRGDASHFC_Push', 0, 'NRGDASHFC_FlushPush($_IPS[\'TARGET\']);');
 
         // Reine Verdrahtung (Quell-/Variablenauswahl) bleibt Property - nur
