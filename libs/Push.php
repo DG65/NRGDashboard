@@ -73,7 +73,11 @@ trait NRGDashPush
             $this->SetBuffer('PushPending', '0');
             $this->SetTimerInterval($timerName, 0);
         }
+        $t0 = microtime(true);
         $payload = $build();
+        $buildMs = (int) round((microtime(true) - $t0) * 1000);
+        $this->pushStat('build', $buildMs);
+        $this->SendDebug('Aufbau', $buildMs . ' ms', 0);
         if (is_string($payload)) {
             $json = $payload;
             $cmp = $payload;

@@ -10,6 +10,10 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.17.21 (2026-12-23)
+
+- Messung: Aufbauzeit jedes Pakets (Energiefluss, Prognose) als Debug-Meldung "Aufbau" und in der Paketstatistik (Art `build`, Summe in Millisekunden). Keine Verhaltensänderung.
+
 ## 0.17.20 (2026-12-20)
 
 - Fehlersuche: Energiefluss-Kachel und PV-Monitor vermerken jeden Abruf ihrer eigenständigen Seite im Debug der Instanz
