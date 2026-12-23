@@ -2461,8 +2461,19 @@ class NRGDashboardTile extends IPSModule
      * nur alle 5 Minuten, Werte werden bei jedem Rendern/UpdateVisualizationValue
      * frisch gelesen).
      */
+    private float $lapT = 0.0;
+    private function lap(string $name): void
+    {
+        $n = microtime(true);
+        if ($name !== 'start') {
+            $this->pushStat('lap_' . $name, (int) round(($n - $this->lapT) * 1000));
+        }
+        $this->lapT = $n;
+    }
+
     private function buildPayload(): array
     {
+        $this->lap('start');
         // Key VOR jeder Umbenennung berechnen (deviceKey() nutzt das Label -
         // wird der Anzeigename unten ueberschrieben, muss der Abgleich mit der
         // gespeicherten Einstellung trotzdem auf der URSPRUENGLICHEN,
@@ -2542,6 +2553,7 @@ class NRGDashboardTile extends IPSModule
             return $d;
         }, $this->GetDevices());
 
+        $this->lap('devices');
         // Strompreis-Trend-Sparkline am Netz-Knoten (28.08.2026, Dietmar:
         // "alles direkt umsetzen") - nutzt dieselbe Preisquelle wie die
         // Detailseite (Tibber, sonst BDEW-Naeherung) - PriceSlotsForDay()
@@ -2572,6 +2584,7 @@ class NRGDashboardTile extends IPSModule
             }
         }
 
+        $this->lap('price');
         // PV-Prognose-Fortschrittsring am Solar-Knoten (28.08.2026).
         $pvIdx = null;
         foreach ($devices as $i => $dd) {
@@ -2590,6 +2603,7 @@ class NRGDashboardTile extends IPSModule
             }
         }
 
+        $this->lap('pvring');
         // Peak-Marker auf der Speiche - je Geraet mit powerID, throttled.
         foreach ($devices as $i => $dd) {
             $usingFb = !empty($dd['usingFallback']);
@@ -2604,6 +2618,7 @@ class NRGDashboardTile extends IPSModule
             }
         }
 
+        $this->lap('peak');
         // Autarkiegrad-Ringsegment am Haus-Knoten entfernt (Dietmar, 23.09.2026) -
         // durch den Quoten-Knopf (EnergyQuotas()/DayQuotasCached()) ersetzt.
 
@@ -2650,6 +2665,7 @@ class NRGDashboardTile extends IPSModule
         // angewendet statt an eine einzelne powerID zu binden, die es in
         // keinem der drei Eintragstypen einheitlich gibt. Schlechteste
         // Stufe gewinnt (kritisch > auffaellig > null).
+        $this->lap('vehicles+gridrewards');
         $diagnostics = $this->resolveDiagnostics();
         $worstLevel = null;
         foreach ($diagnostics as $diag) {
@@ -2671,6 +2687,7 @@ class NRGDashboardTile extends IPSModule
             unset($dRef);
         }
 
+        $this->lap('diag');
         // Vom Nutzer ausgeblendete Geraete entfernen (siehe "Automatisch
         // gefundene Geräte"-Liste im Formular) - erst hier bei der Anzeige,
         // NICHT schon beim Discover()/Cache: ein ausgeblendetes Geraet soll
@@ -2680,6 +2697,7 @@ class NRGDashboardTile extends IPSModule
             return $d['_visible'];
         }));
 
+        $this->lap('filter');
         return [
             'ok'          => true,
             'devices'     => $devices,
