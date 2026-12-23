@@ -2461,6 +2461,21 @@ class NRGDashboardTile extends IPSModule
      * nur alle 5 Minuten, Werte werden bei jedem Rendern/UpdateVisualizationValue
      * frisch gelesen).
      */
+    /**
+     * Kurzer Zwischenspeicher fuer teure Partnermodul-/Preis-Abfragen im Paketaufbau (0.17.21): Ergebnis fuer $ttl Sekunden im
+     * Instanz-Buffer. Gemessen auf Privat: ohne ihn kostete der Aufbau ~1,2 s je Paket, davon ~0,8 s Preiskurve, ~0,2 s Fahrzeuge.
+     */
+    private function memo(string $key, int $ttl, callable $fn)
+    {
+        $c = json_decode((string) $this->GetBuffer('memo_' . $key), true);
+        if (is_array($c) && isset($c['t']) && (time() - (int) $c['t']) < $ttl) {
+            return $c['v'];
+        }
+        $v = $fn();
+        $this->SetBuffer('memo_' . $key, (string) json_encode(['t' => time(), 'v' => $v]));
+        return $v;
+    }
+
     private float $lapT = 0.0;
     private function lap(string $name): void
     {
@@ -2573,7 +2588,7 @@ class NRGDashboardTile extends IPSModule
         if ($gridIdx !== null) {
             $dayStart = strtotime('today');
             $dayEnd = strtotime('+1 day', $dayStart);
-            $slots = $this->PriceSlotsForDay($dayStart, $dayEnd);
+            $slots = $this->memo('priceDay' . $dayStart, 120, fn () => $this->PriceSlotsForDay($dayStart, $dayEnd));
             if (count($slots) > 0) {
                 $trend = [];
                 foreach ($slots as $s) {
@@ -2627,7 +2642,7 @@ class NRGDashboardTile extends IPSModule
         // zeigen, nicht nur "Wallbox aktiv") - muss VOR dem Ausblenden/
         // Reindizieren unten laufen, AssignVehicles() liefert Indizes auf
         // dieses $devices-Array.
-        $vehicles = $this->AllVehicles();
+        $vehicles = $this->memo('vehicles', 20, fn () => $this->AllVehicles());
         if (count($vehicles) > 0) {
             $assign = $this->AssignVehicles($devices, $vehicles);
             foreach ($assign as $wbIdx => $a) {
@@ -2646,7 +2661,7 @@ class NRGDashboardTile extends IPSModule
         }
 
         // Grid-Rewards-Hinweis am Wallbox-Knoten (Dietmar, 08.11.2026)
-        $gridRewards = $this->GridRewardWallboxes($devices);
+        $gridRewards = $this->memo('gridRewards', 20, fn () => $this->GridRewardWallboxes($devices));
         if (count($gridRewards) > 0) {
             foreach ($devices as $i => $dd) {
                 $gpid = (int) (!empty($dd['usingFallback']) ? ($dd['fallbackPowerID'] ?? 0) : ($dd['powerID'] ?? 0));

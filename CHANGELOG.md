@@ -12,7 +12,7 @@ inklusive.*
 
 ## 0.17.21 (2026-12-23)
 
-- Messung: Aufbauzeit jedes Pakets (Energiefluss, Prognose) als Debug-Meldung "Aufbau" und in der Paketstatistik (Art `build`, Summe in Millisekunden). Keine Verhaltensänderung.
+- Messung: Aufbauzeit jedes Pakets (Energiefluss, Prognose) als Debug-Meldung "Aufbau" und in der Paketstatistik (Art `build`, Summe in Millisekunden). Dabei gefunden: ein Paket kostete auf Privat rund 1,2 s, davon ~0,8 s die Preiskurve am Netzknoten und ~0,2 s die Fahrzeug-/Grid-Rewards-Abfrage an Partnermodulen. Diese drei Abfragen werden jetzt kurz zwischengespeichert (Preiskurve 120 s, Fahrzeuge/Grid Rewards 20 s). Weniger CPU je Paket, damit kann der Takt später schneller werden.
 
 ## 0.17.20 (2026-12-20)
 
