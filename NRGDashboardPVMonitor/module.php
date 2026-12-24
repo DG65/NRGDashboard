@@ -464,6 +464,70 @@ class NRGDashboardPVMonitor extends IPSModule
         'planned charging',
         'charged',
         'calibrating',
+        'Day',
+        'Plan from',
+        'Period',
+        'This day only',
+        'With next day',
+        '%s (%d of %d)',
+        'Plan %s',
+        'Earlier days',
+        'Later days',
+        'House consumption since this plan',
+        'Solar power since this plan',
+        'Charged from the grid',
+        'State of charge: measured minus planned',
+        'Forecast %s kWh, %s to %s',
+        'Cautious forecast %s kWh',
+        'on average at %s ct/kWh',
+        'No significant grid charging',
+        'at %s: %s %% instead of %s %%',
+        'No measurements after this plan yet',
+        '%s point',
+        '%s points',
+        'Electricity price and decision',
+        'The bar below the curve shows what the EMS intended from the selected plan onwards.',
+        'Price',
+        'Price estimated, plan still open',
+        'Grid charging',
+        'Hold',
+        'Other',
+        'Still open, prices missing',
+        'Before this plan',
+        'Battery state of charge',
+        'Planned is the course the EMS expected with this plan.',
+        'Measured',
+        'Planned',
+        'House consumption',
+        'Average power per quarter-hour, calculated from grid, battery and solar power. Includes everything behind the grid connection.',
+        'Forecast of this plan',
+        'Forecast',
+        'Solar power',
+        'The EMS plans with the cautious forecast so that the battery does not wait for sun that fails to appear.',
+        'Cautious forecast',
+        'Average forecast',
+        'How the plan changed',
+        'Each row is one plan, the earliest at the top. Where the colour changes from row to row, the EMS replanned. Empty on the right: prices were still missing. Click a row to select it.',
+        'Values as a table',
+        'Time',
+        'Plan',
+        'Price ct',
+        'Charge planned %',
+        'measured %',
+        'House forecast kW',
+        'measured kW',
+        'Solar cautious kW',
+        '* Price estimated',
+        'As of %s',
+        'Loading …',
+        'No connection to the module. Please reload the visualization.',
+        '%s (estimated)',
+        'Measurements are missing because these values of the inverter are not logged: %s',
+        'grid',
+        'PV',
+        'battery',
+        'state of charge',
+        'Review',
     ];
 
     private const FORUM_URL = 'https://community.symcon.de/t/modul-nrg-stack-dashboard-energiefluss-kachel-3d-karte-verlaufs-charts-fuer-den-ganzen-verbund/144394';
@@ -483,6 +547,9 @@ class NRGDashboardPVMonitor extends IPSModule
     // nachtraeglich (und unzuverlaessig) pro Zeile einer Version zuzuordnen -
     // neue Eintraege ab jetzt bekommen ihre EIGENE Versionsnummer als Schluessel.
     private const NEWS_VERSIONS = [
+        '0.18.0' => [
+            'New tab “Review”: what the EMS planned on a day and what was then measured (needs EMS 0.120.0 with recording switched on).',
+        ],
         '0.10.17' => [
             '🎨 New: choose the colors of the balance yourself (form, Appearance): color scheme “Color wheel”, “Classic” (the original colors) or “Colorblind-friendly”, plus individual colors to override and a button to reset.'
         ],
@@ -721,7 +788,7 @@ class NRGDashboardPVMonitor extends IPSModule
         // bewusst NICHT ueber den offenen WebHook.
         if (isset($_GET['action'])) {
             header('Content-Type: application/json; charset=utf-8');
-            $allowed = ['dayData', 'dayPlanLoad', 'dayPlanHistory', 'flowPeriod', 'balancePeriod', 'yearCompare', 'stromgedachtLoad'];
+            $allowed = ['dayData', 'dayPlanLoad', 'dayPlanHistory', 'flowPeriod', 'balancePeriod', 'yearCompare', 'stromgedachtLoad', 'reviewLoad'];
             $ident = (string) $_GET['action'];
             if (!in_array($ident, $allowed, true)) {
                 echo json_encode([]);
@@ -765,6 +832,7 @@ class NRGDashboardPVMonitor extends IPSModule
         header('Content-Type: text/html; charset=utf-8');
         $html = NRGDASH_Text::kachelHtml((string) file_get_contents(__DIR__ . '/module.html'), self::TILE_TEXTS);
         $html = str_replace('/*__ECHARTS_JS__*/', '', $html);
+        $html = str_replace('/*__REVIEW_JS__*/', (string) file_get_contents(__DIR__ . '/review.js'), $html);
         $html .= '<script>function requestAction(ident,value){fetch(window.location.pathname+"?action="+encodeURIComponent(ident)'
                . '+"&value="+encodeURIComponent(value||"{}")).then(function(r){return r.json();})'
                . '.then(function(l){l.forEach(function(m){handleMessage(m);});}).catch(function(){});}</script>';
@@ -4198,6 +4266,7 @@ class NRGDashboardPVMonitor extends IPSModule
         // ensureHighcharts()) statt es einzubetten - Platzhalter bleibt
         // deshalb unbesetzt.
         $html = str_replace('/*__ECHARTS_JS__*/', '', $html);
+        $html = str_replace('/*__REVIEW_JS__*/', (string) file_get_contents(__DIR__ . '/review.js'), $html);
         $first = $this->buildPayload();
         $first['seq'] = (int) $this->GetBuffer('PvSeq');
         $html .= '<script>handleMessage(' . json_encode($first) . ');</script>';
@@ -4314,6 +4383,34 @@ class NRGDashboardPVMonitor extends IPSModule
         $this->pushVisu($json, 'msg');
     }
 
+    /**
+     * Daten fuer den Reiter "Rueckblick" (Vertrag EMS_GetPlanRecordingDays/EMS_GetPlanReview, ab EMS 0.120.0): Liste der
+     * aufgezeichneten Tage und der gewuenschte Tag (leer oder unbekannt = der neueste). Rein lesend; ohne Daten sagt
+     * 'message', was fehlt.
+     */
+    private function BuildReview(string $date): array
+    {
+        $ems = $this->EmsInstanceID();
+        if ($ems <= 0 || !function_exists('EMS_GetPlanRecordingDays') || !function_exists('EMS_GetPlanReview')) {
+            return ['days' => [], 'message' => NRGDASH_Text::t('The review needs NRG-Stack EMS from version 0.120.0.')];
+        }
+        $days = json_decode((string) @EMS_GetPlanRecordingDays($ems), true);
+        if (!is_array($days) || count($days) === 0) {
+            $on = (int) @IPS_GetProperty($ems, 'PLAN_Record_Days') > 0;
+            return ['days' => [], 'message' => $on
+                ? NRGDASH_Text::t('ℹ️ Recording is on, but there is no data yet. The first plan appears with the next calculation of the day plan (at the latest after 15 minutes).')
+                : NRGDASH_Text::t('ℹ️ Recording is off. Switch it on in the EMS instance: section "📅 Planning", field "Record planning data", for example 90 days.')];
+        }
+        if (!in_array($date, $days, true)) {
+            $date = (string) end($days);
+        }
+        $day = json_decode((string) @EMS_GetPlanReview($ems, $date));
+        if (!is_object($day)) {
+            return ['days' => $days, 'message' => NRGDASH_Text::t('⚠️ This day cannot be read.')];
+        }
+        return ['days' => $days, 'day' => $day];
+    }
+
     public function RequestAction($Ident, $Value)
     {
         // Einfuehrungs-Tour bestaetigt: die Kachel meldet das ueber requestAction()
@@ -4376,6 +4473,13 @@ class NRGDashboardPVMonitor extends IPSModule
                 'type' => 'yearCompareUpdate',
                 'data' => $this->BuildYearCompare($cfg),
             ]));
+            return;
+        }
+        if ($Ident === 'reviewLoad') {
+            $q = json_decode((string) $Value, true);
+            $p = $this->BuildReview(is_array($q) ? (string) ($q['date'] ?? '') : '');
+            $p['token'] = is_array($q) ? substr((string) ($q['token'] ?? ''), 0, 40) : '';
+            $this->PushMessage((string) json_encode(['ok' => true, 'type' => 'reviewUpdate'] + $p));
             return;
         }
         if ($Ident === 'dayPlanLoad') {

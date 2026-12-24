@@ -1219,6 +1219,8 @@ haben") — künftige Feinheiten hier NACHTRAGEN (Pflege-Pflicht analog zum
 News-Panel; bei Unsicherheit, ob ein Detail erwähnenswert ist, Dietmar
 fragen). Der folgende Text ist bewusst paste-fähig für Forum/Store:
 
+- **Rückblick auf das EMS (PV-Monitor):** Mit dem Schieberegler durch alle Planungen eines Tages fahren und sehen, was das EMS wusste (Preis, Prognosen, Ladestand), was es vorhatte und was dann wirklich gemessen wurde. Eine Übersicht zeigt, wann es umgeplant hat.
+
 **PV-Monitoring (`NRGDashboardPVMonitor`):**
 
 - **Selbstaufräumende Reiterleiste:** Reiter, deren Datenquelle gar nicht

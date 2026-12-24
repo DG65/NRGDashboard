@@ -10,6 +10,10 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.18.0 (2026-12-24)
+
+- PV-Monitor: neuer Reiter „Rückblick“ (nur mit EMS, Daten ab EMS 0.120.0). Je aufgezeichnetem Tag: was das EMS bei jeder Planung wusste, was es entschieden hat und was dann gemessen wurde. Aufzeichnung im EMS unter „📅 Planung“ einschalten.
+
 ## 0.17.21 (2026-12-23)
 
 - Messung: Aufbauzeit jedes Pakets (Energiefluss, Prognose) als Debug-Meldung "Aufbau" und in der Paketstatistik (Art `build`, Summe in Millisekunden). Dabei gefunden: ein Paket kostete auf Privat rund 1,2 s, davon ~0,8 s die Preiskurve am Netzknoten und ~0,2 s die Fahrzeug-/Grid-Rewards-Abfrage an Partnermodulen. Diese drei Abfragen werden jetzt kurz zwischengespeichert (Preiskurve 120 s, Fahrzeuge/Grid Rewards 20 s). Weniger CPU je Paket, damit konnte der Takt schneller werden: Energiefluss-Kachel Standard-Mindestabstand 2 s statt 5 s, Prognose-Kachel 30 s statt 5 s (ihre Werte ändern sich kaum). Gilt für neue Instanzen; gespeicherte Werte bleiben.

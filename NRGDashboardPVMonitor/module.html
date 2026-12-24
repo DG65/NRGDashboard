@@ -206,6 +206,7 @@
   select.sel:disabled { opacity: .35; cursor: default; }
   select.sel { padding-right: 26px; -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%239aa4b0'/></svg>"); background-repeat: no-repeat; background-position: right 9px center; }
   #chart { width: 100%; flex: 1 1 auto; min-height: 160px; position: relative; }
+  #reviewPanel { flex: 1 1 auto; min-height: 0; }
   #chartTitle { text-align: center; font-size: 13px; font-weight: 700; opacity: .8; padding: 2px 30px 4px; }
   /* Diagramm-Zoom (01.09.2026, Dietmar: "mit den kompletten Daten wird das
      Diagramm immer kleiner. Kannst Du einen Zoom via einer schoen
@@ -558,6 +559,7 @@
           <button class="tab" data-tab="balance">Balance</button>
           <button class="tab" data-tab="yearcompare">Year comparison</button>
           <button class="tab" data-tab="tagesplan">Daily plan</button>
+          <button class="tab" data-tab="review">Review</button>
           <button class="tab" data-tab="scenarios">Scenarios</button>
         </div>
       </div>
@@ -565,6 +567,7 @@
         <div id="chartTitle"></div>
         <button id="chartZoomBtn" title="Enlarge chart to tile size">+</button>
         <div id="chart"></div>
+        <div id="reviewPanel" style="display:none"></div>
         <div id="priceUnitRow" class="ycSubTabs" style="display:none">
           <button data-unit="kwh">kWh</button>
           <button data-unit="kw">avg kW</button>
@@ -583,6 +586,7 @@
 
   <script>/*__ECHARTS_JS__*/</script>
   <!--NRGDASH_TEXTS-->
+  <script>/*__REVIEW_JS__*/</script>
   <script>
     // Texte: PHP liefert die Uebersetzungen (window.NRGDASH_TEXTS), die englischen Quelltexte sind die Schluessel.
     // Fehlt die Tabelle (z. B. beim Oeffnen der Datei ohne PHP), erscheint der englische Quelltext.
@@ -1326,6 +1330,18 @@
         quietRefresh = false;
         if (hc && hc.setOptions) { hc.setOptions({ chart: { animation: true }, plotOptions: { series: { animation: true } } }); }
       }
+    }
+
+    // Reiter "Rueckblick" (review.js): erst beim ersten Oeffnen aufgebaut, behaelt danach Tag und Planauswahl
+    var review = null;
+    function showReview(on) {
+      var panel = document.getElementById('reviewPanel');
+      panel.style.display = on ? '' : 'none';
+      document.getElementById('chart').style.display = on ? 'none' : '';
+      document.getElementById('chartZoomBtn').style.display = on ? 'none' : '';
+      if (!on || !window.NrgReview) { return; }
+      if (!review) { review = window.NrgReview(panel); }
+      review.anzeigen();
     }
 
     function destroyChart() {
@@ -4510,6 +4526,7 @@
         // immer sichtbar (wie der Strompreis-Reiter): ohne aufgeloeste PV-Leistung erklaert render() den Grund
         yearcompare: true,
         tagesplan: !!lastData.hasEms,
+        review: !!lastData.hasEms,
         // Versteckter Entwickler-Reiter (17.09.2026) - hasScenarios ist ohne
         // die per Skript gesetzte EMS-Property IMMER false, der Button
         // bleibt dann ueber tabHidden unten unsichtbar. Kein Formularfeld,
@@ -4533,6 +4550,7 @@
         // (dayPlanLoad) - solange die EMS-Instanz gefunden ist, gilt er
         // als versorgt statt faelschlich rot zu starten.
         tagesplan: true,
+        review: true,
         scenarios: true,
       };
       var firstVisible = null, activeHidden = false;
@@ -4560,6 +4578,15 @@
       // Titel muss das mitbekommen, nicht nur ein echter Reiterklick.
       updateChartTitle();
       var el = document.getElementById('chart');
+      showReview(curTab === 'review');
+      if (curTab === 'review') {
+        destroyChart();
+        ['balancePanel', 'yearComparePanel', 'priceUnitRow', 'spotCredit', 'planKeyRow', 'ampelStrip', 'manualPanel', 'scenarioInfoRow'].forEach(function (id) {
+          document.getElementById(id).style.display = 'none';
+        });
+        document.getElementById('bar').style.display = 'none';
+        return;
+      }
       if (curTab !== 'balance') { document.getElementById('balancePanel').style.display = 'none'; }
       if (curTab !== 'yearcompare') { document.getElementById('yearComparePanel').style.display = 'none'; }
       document.getElementById('legendRow').classList.toggle('legendWrap', curTab === 'yearcompare');
@@ -4983,6 +5010,11 @@
         handleManualMessage(d);
         return;
       }
+      // Antwort auf requestAction('reviewLoad', ...) - Reiter "Rueckblick", nur mit eigenem Token uebernommen
+      if (d.type === 'reviewUpdate') {
+        if (review) { review.antwort(d); }
+        return;
+      }
       if (d.type === 'dayPlanUpdate') {
         if (manualRefreshing) { manualRefreshing = false; if (mpRefreshTimer) { clearTimeout(mpRefreshTimer); mpRefreshTimer = null; } }
         dayPlanCache = d.dayPlan;
@@ -5047,7 +5079,7 @@
       if (d.autoCycleTabs && !autoCycleTimer) {
         autoCycleTimer = setInterval(function () {
           var tabs = Array.prototype.filter.call(document.querySelectorAll('button.tab'), function (b) {
-            return !b.classList.contains('tabHidden') && !b.disabled;
+            return !b.classList.contains('tabHidden') && !b.disabled && b.getAttribute('data-tab') !== 'review';
           });
           if (tabs.length < 2) { return; }
           var curIdx = -1;
@@ -5194,7 +5226,7 @@
         // Tage einzeln sehen" statt beide Tage in einem Chart) - #bar bleibt
         // dafuer sichtbar, nur die Ansichts-Auswahl (Tag/Woche/...) ist
         // ausgeblendet, da hier wirkungslos.
-        document.getElementById('bar').style.display = (curTab === 'yearcompare') ? 'none' : '';
+        document.getElementById('bar').style.display = (curTab === 'yearcompare' || curTab === 'review') ? 'none' : '';
         // Pfeil-Knopf (#tabsWrap) mitverschieben, wenn #bar verschwindet
         // (01.09.2026, Dietmar: "warum steht der ausgerechnet im
         // Jahresvergleich nicht an der gleichen Stelle?") - top:-30px ist
@@ -5203,7 +5235,7 @@
         // demselben festen Offset zu weit oben (unter der Kachel-Titelzeile).
         // 0px laesst ihn stattdessen direkt am oberen #body-Rand sitzen,
         // wo ohne #bar sonst Leerraum waere.
-        document.getElementById('tabsWrap').style.top = (curTab === 'yearcompare') ? '0px' : '';
+        document.getElementById('tabsWrap').style.top = (curTab === 'yearcompare' || curTab === 'review') ? '0px' : '';
         if (lastData.hasStromGedacht && curTab === 'tagesplan') { ensureStromGedacht(); }
         // Nach der Reiterwahl klappt die Leiste automatisch wieder zu
         // (Dietmar, 27.08.2026: "wenn man einen Reiter ausgewaehlt hat
@@ -5666,6 +5698,7 @@
       setText('button.tab[data-tab="balance"]', tr('Balance'));
       setText('button.tab[data-tab="yearcompare"]', tr('Year comparison'));
       setText('button.tab[data-tab="tagesplan"]', tr('Daily plan'));
+      setText('button.tab[data-tab="review"]', tr('Review'));
       setText('button.tab[data-tab="scenarios"]', tr('Scenarios'));
       setTitle('#chartZoomBtn', tr('Enlarge chart to tile size'));
       setText('#priceUnitRow button[data-unit="kw"]', tr('avg kW'));
