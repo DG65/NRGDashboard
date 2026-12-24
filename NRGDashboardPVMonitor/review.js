@@ -66,7 +66,9 @@ function zeige(p){
  $('hinweis').textContent=f.length?tr('Measurements are missing because these values of the inverter are not logged: %s',f.join(', ')):tr('As of %s',new Date(p.day.now*1000).toLocaleString(LO,{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}));
  zeichne()}
 function antwort(p){if(!p||p.token!==token)return;zeige(p)}
-function thema(){host.style.setProperty('--rv-text',getComputedStyle(host).color);const c=getComputedStyle(host).color.match(/[\d.]+/g)||[0,0,0];host.toggleAttribute('data-dunkel',.299*c[0]+.587*c[1]+.114*c[2]>140)}
+// Dunkel nach dem tatsaechlichen Seitenhintergrund (IPSView/Hook: dunkle Kachelfarbe bei schwarzer Standardschrift), sonst
+// nach der Schriftfarbe des Hosts (Kachel im Symcon-Rahmen, durchsichtiger Hintergrund)
+function thema(){const zahl=c=>(c.match(/[\d.]+/g)||[]).map(Number),hell=c=>.299*c[0]+.587*c[1]+.114*c[2];const bg=zahl(getComputedStyle(document.body).backgroundColor),fg=zahl(getComputedStyle(host).color);const deckend=bg.length===3||bg[3]>.5,dunkel=deckend?hell(bg)<128:hell(fg.length?fg:[0,0,0])>140;host.style.setProperty('--rv-text',deckend?(dunkel?'#e8e8e8':'#191919'):getComputedStyle(host).color);host.toggleAttribute('data-dunkel',dunkel)}
 root.querySelectorAll('[data-t]').forEach(e=>e.textContent=tr(e.dataset.t));$('tage').setAttribute('aria-label',tr('Day'));$('spanne').setAttribute('aria-label',tr('Period'));
 $('tage').onclick=e=>{const b=e.target.dataset;if(b.s){abTag+=+b.s;tageLeiste();zeichne()}else if(b.d&&b.d!==T().date){$('hinweis').textContent=tr('Loading …');hole(b.d)}};
 $('spanne').onclick=e=>{const n=+e.target.dataset.n;if(n){N=n;zeichne()}};$('lauf').oninput=e=>{nr=+e.target.value;zeichne()};
