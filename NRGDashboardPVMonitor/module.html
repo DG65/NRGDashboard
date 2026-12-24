@@ -2,6 +2,7 @@
 <html>
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   /* Steuerleiste + Reiter 1:1 nach Verbund-Konvention (InverterHubMonitor/
      InverterHubEnergy) - "Wer eine Kachel mit Datumssteuerung baut, bedient
@@ -5067,7 +5068,14 @@
       // Erzwungen dunkel (z. B. WebView in IPS View, Forum 144394 #266/#268): dort erbt die
       // Seite kein helles Textgrau vom Host, Legende/Menues waeren schwarz auf dunkel.
       // Nur mit gesetzter Option und nur, wenn nicht "hell" gewaehlt ist.
-      document.body.style.color = (d.darkTheme && !d.lightTheme) ? '#e8e8e8' : '';
+      // Eigenstaendige Webseite (0.18.1): dort liefert kein Host eine helle Schrift - bei dunklem Hintergrund selbst setzen,
+      // auch ohne die Option (Titel, Pfeile und Knoepfe waren schwarz auf dunkel).
+      var darkBg = false;
+      if (window.NRGDASH_STANDALONE && /^#[0-9a-f]{6}$/i.test(d.bg || '')) {
+        var rgb = parseInt(d.bg.slice(1), 16);
+        darkBg = 0.299 * (rgb >> 16 & 255) + 0.587 * (rgb >> 8 & 255) + 0.114 * (rgb & 255) < 128;
+      }
+      document.body.style.color = ((d.darkTheme || darkBg) && !d.lightTheme) ? '#e8e8e8' : '';
       if (d.bg) { document.body.style.background = d.bg; }
       // Automatisches Reiter-Durchschalten (01.09.2026, Dietmar: "die PV
       // Monitor Kachel alle 10 s auf das nächste Diagramm durchschalten

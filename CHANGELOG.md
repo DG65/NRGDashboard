@@ -10,6 +10,11 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.18.1 (2026-12-24)
+
+- PV-Monitor, eigenständige Webseite (IPSView/Browser): bei dunklem Hintergrund helle Schrift, auch ohne die Option für dunkle Darstellung; Angabe zur Bildschirmbreite (viewport), damit sie auf dem Handy nicht als verkleinerte Desktopansicht erscheint.
+- Rückblick: auf schmalen Anzeigen werden die Tages-Knöpfe nicht mehr abgeschnitten.
+
 ## 0.18.0 (2026-12-24)
 
 - PV-Monitor: neuer Reiter „Rückblick“ (nur mit EMS, Daten ab EMS 0.120.0). Je aufgezeichnetem Tag: was das EMS bei jeder Planung wusste, was es entschieden hat und was dann gemessen wurde. Aufzeichnung im EMS unter „📅 Planung“ einschalten.

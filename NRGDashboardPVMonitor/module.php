@@ -833,7 +833,7 @@ class NRGDashboardPVMonitor extends IPSModule
         $html = NRGDASH_Text::kachelHtml((string) file_get_contents(__DIR__ . '/module.html'), self::TILE_TEXTS);
         $html = str_replace('/*__ECHARTS_JS__*/', '', $html);
         $html = str_replace('/*__REVIEW_JS__*/', (string) file_get_contents(__DIR__ . '/review.js'), $html);
-        $html .= '<script>function requestAction(ident,value){fetch(window.location.pathname+"?action="+encodeURIComponent(ident)'
+        $html .= '<script>window.NRGDASH_STANDALONE=true;function requestAction(ident,value){fetch(window.location.pathname+"?action="+encodeURIComponent(ident)'
                . '+"&value="+encodeURIComponent(value||"{}")).then(function(r){return r.json();})'
                . '.then(function(l){l.forEach(function(m){handleMessage(m);});}).catch(function(){});}</script>';
         $first = $this->buildPayload();
