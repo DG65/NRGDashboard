@@ -4568,7 +4568,7 @@
       // wechseln (via echtem Klick-Handler, damit alle Nebenwirkungen wie
       // dayOnly/Bar-Sichtbarkeit mitlaufen). Schleifenschutz: nur wenn es
       // ueberhaupt einen sichtbaren Reiter gibt.
-      if (activeHidden && firstVisible) { firstVisible.onclick(); }
+      if (activeHidden && firstVisible) { nrgWhy = 'ausgeblendet'; firstVisible.onclick(); }
     }
 
     function render() {
@@ -5092,6 +5092,7 @@
           if (tabs.length < 2) { return; }
           var curIdx = -1;
           for (var i = 0; i < tabs.length; i++) { if (tabs[i].getAttribute('data-tab') === curTab) { curIdx = i; break; } }
+          nrgWhy = 'automatik';
           tabs[(curIdx + 1) % tabs.length].onclick();
         }, 10000);
       }
@@ -5190,11 +5191,24 @@
       el.textContent = active ? active.textContent : '';
     }
     updateChartTitle();
+    // Diagnose Reiter-Sprung (0.18.2), nur auf der eigenstaendigen Webseite: landet im Debug der Instanz
+    var nrgPage = Math.random().toString(36).slice(2, 8), nrgStart = Date.now(), nrgWhy = '';
+    function nrgDiagArgs() {
+      return '&pid=' + nrgPage + '&age=' + Math.round((Date.now() - nrgStart) / 1000) + '&tab=' + curTab
+        + '&ems=' + (lastData && lastData.hasEms ? 1 : 0) + '&vis=' + (document.visibilityState || '');
+    }
+    function nrgDiag(what, extra) {
+      if (!window.NRGDASH_STANDALONE) { return; }
+      try { fetch(window.location.pathname + '?diag=' + what + nrgDiagArgs() + (extra || '')).catch(function () {}); } catch (e) {}
+    }
     Array.prototype.forEach.call(document.querySelectorAll('button.tab'), function (btn) {
-      btn.onclick = function () {
+      btn.onclick = function (ev) {
         if (btn.disabled) { return; }
+        var why = nrgWhy || (ev && ev.isTrusted ? 'tippen' : 'skript'), prevTab = curTab;
+        nrgWhy = '';
         var leavingBalance = (curTab === 'balance' && btn.getAttribute('data-tab') !== 'balance');
         curTab = btn.getAttribute('data-tab');
+        nrgDiag('reiter', '&from=' + prevTab + '&why=' + why);
         updateChartTitle();
         if (leavingBalance) {
           unlockChartHeight();

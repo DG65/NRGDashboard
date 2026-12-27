@@ -10,6 +10,10 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.18.2 (2026-12-27)
+
+- PV-Monitor, eigenständige Webseite (IPSView/Browser): wird nicht mehr zwischengespeichert. Zur Fehlersuche (Rücksprung auf den ersten Reiter) meldet die Seite Reiter, Seitenalter und Auslöser eines Reiterwechsels ins Debug-Fenster der Instanz.
+
 ## 0.18.1 (2026-12-24)
 
 - PV-Monitor, eigenständige Webseite (IPSView/Browser): bei dunklem Hintergrund helle Schrift, auch ohne die Option für dunkle Darstellung; Angabe zur Bildschirmbreite (viewport), damit sie auf dem Handy nicht als verkleinerte Desktopansicht erscheint.

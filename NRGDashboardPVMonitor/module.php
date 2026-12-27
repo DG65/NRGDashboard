@@ -762,7 +762,17 @@ class NRGDashboardPVMonitor extends IPSModule
     {
         $art = isset($_GET['json']) ? 'Daten' : (isset($_GET['action']) ? 'Aktion' : 'SEITE');
         $ua = substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 90);
-        $this->SendDebug('Hook', sprintf('%s seq=%s von %s UA=%s', $art, (string) ($_GET['seq'] ?? '-'), (string) ($_SERVER['REMOTE_ADDR'] ?? '?'), $ua), 0);
+        // Diagnose Reiter-Sprung (0.18.2): Angaben der Seite selbst (Kennung je Seitenaufbau, Alter, Reiter, Ausloeser)
+        $diag = '';
+        foreach (['diag', 'pid', 'age', 'tab', 'from', 'why', 'ems', 'vis'] as $k) {
+            if (isset($_GET[$k])) {
+                $diag .= ' ' . $k . '=' . substr((string) preg_replace('/[^A-Za-z0-9_.:-]/', '', (string) $_GET[$k]), 0, 24);
+            }
+        }
+        if (isset($_GET['diag'])) {
+            $art = 'Diag';
+        }
+        $this->SendDebug('Hook', sprintf('%s seq=%s%s von %s UA=%s', $art, (string) ($_GET['seq'] ?? '-'), $diag, (string) ($_SERVER['REMOTE_ADDR'] ?? '?'), $ua), 0);
     }
 
     /**
@@ -773,6 +783,13 @@ class NRGDashboardPVMonitor extends IPSModule
     public function ProcessHookData()
     {
         $this->hookDebug();
+        // nie aus einem Zwischenspeicher: sonst koennte eine WebView die Seite neu aufbauen, ohne dass der Server es sieht
+        header('Cache-Control: no-store');
+        if (isset($_GET['diag'])) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo '{}';
+            return;
+        }
         // Einfuehrungs-Tour bestaetigt (29.08.2026) - vom Tour-Overlay in
         // module.html per fetch() aufgerufen, siehe Create()/dismissTour().
         if (isset($_GET['dismissTour']) && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
@@ -839,7 +856,10 @@ class NRGDashboardPVMonitor extends IPSModule
         $first = $this->buildPayload();
         $first['seq'] = (int) $this->GetBuffer('PvSeq');
         $html .= '<script>handleMessage(' . json_encode($first) . ');'
-               . 'setInterval(function(){fetch(window.location.pathname+"?json=1&seq="+lastSeq)'
+               . 'nrgDiag("start");'
+               . 'window.addEventListener("pageshow",function(e){if(e.persisted){nrgDiag("cache");}});'
+               . 'document.addEventListener("visibilitychange",function(){nrgDiag("sicht");});'
+               . 'setInterval(function(){fetch(window.location.pathname+"?json=1&seq="+lastSeq+nrgDiagArgs())'
                . '.then(function(r){return r.text();}).then(function(t){handleMessage(t);})'
                . '.catch(function(){});},30000);</script>';
         echo $html;
