@@ -1219,6 +1219,7 @@ haben") — künftige Feinheiten hier NACHTRAGEN (Pflege-Pflicht analog zum
 News-Panel; bei Unsicherheit, ob ein Detail erwähnenswert ist, Dietmar
 fragen). Der folgende Text ist bewusst paste-fähig für Forum/Store:
 
+- **Kompakte Monoblock-Ansicht (Anlagenschema, 0.19.0):** Gerät mit drehenden Lüftern, Wärmetauscher mit Farbverlauf und drehender Umwälzpumpe, 3-Wege-Ventil, externer Warmwasserspeicher und Heizkreis. Die Winkel laufen in Fließrichtung, Kühlen kehrt die Farben um, Felder ohne Messwert verschwinden. Schalter hinter dem Doppelpfeil, ab Werk aus.
 - **Rückblick auf das EMS (PV-Monitor):** Mit dem Schieberegler durch alle Planungen eines Tages fahren und sehen, was das EMS wusste (Preis, Prognosen, Ladestand), was es vorhatte und was dann wirklich gemessen wurde. Eine Übersicht zeigt, wann es umgeplant hat.
 
 **PV-Monitoring (`NRGDashboardPVMonitor`):**

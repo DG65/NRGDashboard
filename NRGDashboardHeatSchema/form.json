@@ -34,6 +34,10 @@
         },
         {
           "type": "Label",
+          "caption": "✨ Detail (compact monoblock view, 29.12.2026): switch “Monoblock: compact plant view” behind the double arrow. It shows one heating circuit and an external hot water tank at the 3-way valve; strainer, expansion tank, bypass valve and DHW circulation pump have no measured value and are therefore ticked individually. Fields without a value are hidden. With a second heating circuit, a combi tank or a fresh water station the tile keeps the previous drawing, so nothing gets lost."
+        },
+        {
+          "type": "Label",
           "caption": "✨ Detail (start the tour yourself at any time, 01.09.2026): a clearly visible “?” button at the bottom left of the tile shows the introduction tour again at any time - regardless of the saved “already seen” status. Intended for shared instances (e.g. a demo/showcase instance with one shared login for all visitors)."
         },
         {

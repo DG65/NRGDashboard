@@ -139,6 +139,9 @@ class NRGDashboardHeatSchema extends IPSModule
     // nachtraeglich (und unzuverlaessig) pro Zeile einer Version zuzuordnen -
     // neue Eintraege ab jetzt bekommen ihre EIGENE Versionsnummer als Schluessel.
     private const NEWS_VERSIONS = [
+        '0.19.0' => [
+            '✨ New: compact plant view for monoblock heat pumps (switch behind the double arrow, off by default): unit with fans, heat exchanger and circulation pump, 3-way valve, external hot water tank and heating circuit, with key values above and states below.',
+        ],
         '0.5.5' => [
             'Feedback panel now exactly as in MeterHub: a dedicated "To the forum thread" button instead of a plain link text.',
             '💬 The Symcon forum thread is now live - the previous GitHub note in the feedback panel now points there.',
@@ -258,7 +261,7 @@ class NRGDashboardHeatSchema extends IPSModule
         'Two heating circuits, adjustable independently',
         'Radiators and underfloor heating can be shown or hidden separately for each heating circuit - for systems with only one type of heating surface or only one instead of two heating circuits. Switch directly in the expanded tile view (double arrow), without reconfiguring the instance.',
         'Adapts to your system type',
-        'Split or monoblock, buffer tank, hot water tank with its own volume - everything adjustable through switches in the expanded tile view. If you set monoblock, the hot water tank options disappear automatically, because such a unit never has an integrated tank anyway.',
+        'Split or monoblock, buffer tank, hot water tank with its own volume - everything adjustable through switches in the expanded tile view. A monoblock has no integrated tank; an external one appears in the optional compact monoblock view.',
         'Water flow to your taste',
         'Five different styles for the animated water flow (organic wave, dots, dashes, liquid gloss, digital signal pulses) as well as motion type and speed selectable separately - also behind the double arrow.',
         'Testing without a running system',
@@ -268,6 +271,15 @@ class NRGDashboardHeatSchema extends IPSModule
         'Next',
         '✓ Understood, do not show again',
         'No data available.',
+        'Outdoor unit',
+        'Circulation pump',
+        'Flow rate',
+        'Spread ΔT',
+        'Flow',
+        'Heating circuit',
+        'Bypass valve',
+        'Strainer',
+        'Expansion tank',
     ];
     private const ATTR_REVIEW_HINT_GONE = 'ReviewHintDismissed';
     private const FORUM_URL = 'https://community.symcon.de/t/modul-nrg-stack-dashboard-energiefluss-kachel-3d-karte-verlaufs-charts-fuer-den-ganzen-verbund/144394';
@@ -546,6 +558,25 @@ class NRGDashboardHeatSchema extends IPSModule
             $this->EnableAction($ident);
             if ($isNew) {
                 $this->SetValue($ident, $spec[2]);
+            }
+        }
+
+        // Kompakte Monoblock-Ansicht (0.19.0): ab Werk aus, damit sich an
+        // bestehenden Kacheln nichts aendert. Die Zusatzteile haben keine
+        // Messwerte und werden deshalb ausdruecklich angehakt.
+        $compactToggles = [
+            'CompactView'       => [NRGDASH_Text::t('Monoblock: compact plant view'), 67],
+            'HasStrainer'       => [NRGDASH_Text::t('Show strainer'), 68],
+            'HasExpansionTank'  => [NRGDASH_Text::t('Show expansion tank'), 69],
+            'HasBypassValve'    => [NRGDASH_Text::t('Show bypass valve'), 71],
+            'HasDhwCirculation' => [NRGDASH_Text::t('Show DHW circulation pump'), 72],
+        ];
+        foreach ($compactToggles as $ident => $spec) {
+            $isNew = @IPS_GetObjectIDByIdent($ident, $this->InstanceID) === false;
+            $this->RegisterVariableBoolean($ident, $spec[0], '', $spec[1]);
+            $this->EnableAction($ident);
+            if ($isNew) {
+                $this->SetValue($ident, false);
             }
         }
 
@@ -841,13 +872,34 @@ class NRGDashboardHeatSchema extends IPSModule
     {
         $monoblock = ((int) $this->GetValue('Bauart')) === 1;
         $storageType = (int) $this->GetValue('StorageType');
-        $hide = $monoblock || $storageType === 1 || $storageType === 2;
+        $compact = $monoblock && $this->isCompactView();
+        // Die kompakte Monoblock-Ansicht kennt den externen WW-Speicher.
+        $hide = ($monoblock && !$compact) || $storageType === 1 || $storageType === 2;
+        $extras = [
+            'CompactView'       => !$monoblock,
+            'HasStrainer'       => !$compact,
+            'HasExpansionTank'  => !$compact,
+            'HasBypassValve'    => !$compact,
+            'HasDhwCirculation' => !$compact,
+        ];
+        foreach ($extras as $ident => $hidden) {
+            $id = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
+            if ($id !== false) {
+                IPS_SetHidden($id, $hidden);
+            }
+        }
         foreach (['HasDhwTank', 'DhwLiters'] as $ident) {
             $id = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
             if ($id !== false) {
                 IPS_SetHidden($id, $hide);
             }
         }
+    }
+
+    private function isCompactView(): bool
+    {
+        $id = @IPS_GetObjectIDByIdent('CompactView', $this->InstanceID);
+        return $id !== false && (bool) GetValue($id);
     }
 
     private function ApplySimulationProfile(): void
@@ -867,7 +919,7 @@ class NRGDashboardHeatSchema extends IPSModule
         IPS_SetVariableProfileAssociation($profile, 0, NRGDASH_Text::t('Off (real data)'), '', -1);
         IPS_SetVariableProfileAssociation($profile, 1, NRGDASH_Text::t('Heating mode'), '', -1);
         IPS_SetVariableProfileAssociation($profile, 2, NRGDASH_Text::t('Cooling mode'), '', -1);
-        if (!$monoblock) {
+        if (!$monoblock || $this->isCompactView()) {
             IPS_SetVariableProfileAssociation($profile, 3, NRGDASH_Text::t('Hot water mode'), '', -1);
         }
         IPS_SetVariableProfileAssociation($profile, 4, NRGDASH_Text::t('Standby'), '', -1);
@@ -883,7 +935,7 @@ class NRGDashboardHeatSchema extends IPSModule
         // Stand bisher auf Warmwasserbetrieb und die Anlage ist jetzt
         // Monoblock: der Wert existiert im Profil nicht mehr - auf "Aus"
         // zurueckfallen statt eine ungueltige Auswahl stehen zu lassen.
-        if ($monoblock && (int) $this->GetValue('SimulationMode') === 3) {
+        if ($monoblock && !$this->isCompactView() && (int) $this->GetValue('SimulationMode') === 3) {
             $this->SetValue('SimulationMode', 0);
         }
     }
@@ -946,8 +998,12 @@ class NRGDashboardHeatSchema extends IPSModule
             $this->Render();
             return;
         }
-        if (in_array($Ident, ['HasBuffer', 'HasDhwTank'], true)) {
+        if (in_array($Ident, ['HasBuffer', 'HasDhwTank', 'CompactView', 'HasStrainer', 'HasExpansionTank', 'HasBypassValve', 'HasDhwCirculation'], true)) {
             $this->SetValue($Ident, (bool) $Value);
+            if ($Ident === 'CompactView') {
+                $this->ApplySimulationProfile();
+                $this->ApplyDhwVisibility();
+            }
             $this->Render();
         }
     }
@@ -1392,6 +1448,11 @@ class NRGDashboardHeatSchema extends IPSModule
             'comboReturnTemp' => $this->numTemp($this->readIntProperty('ComboReturnTempID', 0)),
             'hasBuffer'   => (bool) $this->GetValue('HasBuffer'),
             'bufferLiters' => (int) $this->GetValue('BufferLiters'),
+            'compactView'       => $this->isCompactView(),
+            'hasStrainer'       => (bool) $this->GetValue('HasStrainer'),
+            'hasExpansionTank'  => (bool) $this->GetValue('HasExpansionTank'),
+            'hasBypassValve'    => (bool) $this->GetValue('HasBypassValve'),
+            'hasDhwCirculation' => (bool) $this->GetValue('HasDhwCirculation'),
             'hasDhwTank'  => in_array((int) $this->GetValue('StorageType'), [1, 2], true) ? false : (bool) $this->GetValue('HasDhwTank'),
             'dhwLiters'   => (int) $this->GetValue('DhwLiters'),
             'renderedAt'  => time(),
@@ -1459,6 +1520,13 @@ class NRGDashboardHeatSchema extends IPSModule
             'mixValvePos' => 40.0, 'z2Pump' => true, 'z2MixingValve' => 0,
             'z2MixValvePos' => 20.0, 'indoorPipeTemp' => null,
         ];
+        // Die kompakte Monoblock-Ansicht zeigt genau einen Heizkreis - die
+        // Simulation darf sie nicht durch einen erfundenen zweiten verdraengen.
+        if ($bauart === 1 && $this->isCompactView()) {
+            $u['z2WaterTemp'] = null;
+            $u['z2Pump'] = null;
+            $u['z2MixValvePos'] = null;
+        }
         switch ($mode) {
             case 2: // Kuehlbetrieb: Vorlauf kaelter als Ruecklauf (Panasonic dreht den Kreis um)
                 $u['mainOutletTemp'] = 15.5;
@@ -1477,7 +1545,7 @@ class NRGDashboardHeatSchema extends IPSModule
                 // Basiswert true und animierten beide Kreise weiter -
                 // dieselbe Falle wie frueher im Standby (siehe Fall 4).
                 $u['extPump'] = false;
-                $u['z2Pump'] = false;
+                $u['z2Pump'] = $u['z2Pump'] === null ? null : false;
                 // Speicher wird gerade geladen: Vorlauf hoeher als im
                 // Heizbetrieb (WW-Ziel ~50 °C statt Heizkreis ~35 °C).
                 $u['mainOutletTemp'] = 52.0;

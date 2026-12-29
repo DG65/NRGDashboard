@@ -10,6 +10,10 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.19.0 (2026-12-29)
+
+- Anlagenschema: neue kompakte Ansicht für Monoblock-Wärmepumpen mit externem Warmwasserspeicher, Wärmetauscher und Umwälzpumpe im Gerät, Kennwerten oben und Zuständen unten. Schalter „Monoblock: kompakte Anlagenansicht" hinter dem Doppelpfeil, ab Werk aus. Filter, Ausdehnungsgefäß, Überströmventil und Zirkulationspumpe sind einzeln zuschaltbar. Bei zweitem Heizkreis, Kombispeicher oder Frischwasserstation bleibt die bisherige Zeichnung.
+
 ## 0.18.3 (2026-12-29)
 
 - PV-Monitor, eigenständige Webseite (IPSView/Browser): Reiter, Ansicht und gewählter Tag werden gemerkt und nach einem Neuöffnen wiederhergestellt (bis 30 Minuten nach der letzten Bedienung). Unsichtbare Seiten rufen keine Daten mehr ab.

@@ -892,6 +892,7 @@ function buildSchema(unit) {
   // form.json "Anlagenbauart") - Monoblock-Verzweigung folgt als
   // eigener, groesserer Umbau; Puffer/WW-Tank-Groesse und -Vorhanden-
   // sein sind bereits umgesetzt.
+  if (compactUsable(unit, cfg)) { return buildCompactMonoblock(unit, cfg); }
   var bauart = cfg.bauart || 'split';
   var monoblock = bauart === 'monoblock';
   var hasBuffer = cfg.hasBuffer !== false;
@@ -2658,6 +2659,321 @@ function buildSchema(unit) {
   return svg;
 }
 
+// ── Kompakte Monoblock-Ansicht (0.19.0, Forum-Wunsch tobitobsen) ──
+// Eigener, von buildSchema() unabhaengiger Zeichenweg: Monoblock mit
+// externem WW-Speicher am 3-Wege-Ventil, Pumpe und Waermetauscher im Geraet.
+// Feste Leinwand 1920 breit; fehlende Messwerte blenden ihr Feld aus, nie
+// eine erfundene Null. Zweiter Heizkreis, Kombispeicher und
+// Frischwasserstation bleiben der klassischen Zeichnung vorbehalten.
+function compactUsable(unit, cfg) {
+  if (!cfg.compactView || cfg.bauart !== 'monoblock') { return false; }
+  if (cfg.hasCombiTank || cfg.hasFreshWaterStation) { return false; }
+  var z2 = (unit.z2WaterTemp !== null && unit.z2WaterTemp !== undefined) || unit.z2Pump === true
+    || (unit.z2MixValvePos !== null && unit.z2MixValvePos !== undefined);
+  if (z2 && (cfg.zone2ShowRadiator !== false || cfg.zone2ShowFloor !== false)) { return false; }
+  return cfg.zone1ShowRadiator !== false || cfg.zone1ShowFloor !== false;
+}
+
+// Kleine Kachel: obere und untere Wertleiste weglassen, das Schema bleibt.
+function compactSmall() { return window.innerWidth < 520 || window.innerHeight < 380; }
+var compactWasSmall = compactSmall();
+window.addEventListener('resize', function () {
+  if (compactSmall() === compactWasSmall) { return; }
+  compactWasSmall = !compactWasSmall;
+  if (lastData && lastData.compactView) { handleMessage(lastData); }
+});
+
+function buildCompactMonoblock(unit, cfg) {
+  var light = !!cfg.lightTheme;
+  var C = light
+    ? { ink: '#152c42', dim: '#4a6076', line: '#526a80', soft: '#c9d8e4', off: '#94a9bc', panel: '#ffffff', case1: '#f7f9fb', case2: '#e6edf4', fin: '#c3d0dc', bar: 'rgba(23,106,181,.07)' }
+    : { ink: '#eef2f6', dim: '#a8b4c8', line: '#8a9cb8', soft: '#3b4a63', off: '#4a556e', panel: '#1b2638', case1: '#222f45', case2: '#1a2436', fin: '#34435c', bar: 'rgba(255,255,255,.05)' };
+  var RED = '#cf4327', BLUE = '#176ab5', ORG = '#e8861f', CY = '#2e8ab0', COOL = '#7d9dc4', GREEN = '#0b8f6a';
+  var W = 1920, uid = 'cm' + unit.id;
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var speed = [34, 55, 100][cfg.flowSpeed === null || cfg.flowSpeed === undefined ? 1 : cfg.flowSpeed] || 55;
+  var has = function (v) { return v !== null && v !== undefined; };
+  var num = function (v, d) { return v.toFixed(d).replace('.', DEC); };
+
+  var norm = unit.operatingModeNorm;
+  var running = (unit.compressorFreq || 0) > 0 || (has(norm) && norm !== -1 && norm !== 0);
+  var waterFlow = has(unit.pumpFlow) ? unit.pumpFlow > 0 : running;
+  var hasTank = cfg.hasDhwTank !== false;
+  var toDhw = hasTank && unit.threeWayValve === 1;
+  var toRoom = !toDhw;
+  var spread = has(unit.mainOutletTemp) && has(unit.mainInletTemp) ? unit.mainOutletTemp - unit.mainInletTemp : null;
+  var dir = { 1: false, 2: true, 4: false, 5: true }[norm];
+  var cooling = !toDhw && (dir !== undefined ? dir : (spread !== null && spread < -0.3) ? true
+    : (spread !== null && spread > 0.3) ? false : [1, 5, 7, 8].indexOf(unit.operatingMode) >= 0);
+  var SUP = cooling ? BLUE : RED, RET = cooling ? COOL : BLUE;
+  var heatOn = waterFlow && toRoom, dhwOn = waterFlow && toDhw;
+  var hasBuffer = cfg.hasBuffer !== false;
+
+  var svg = el('svg', { class: 'schema', viewBox: '0 0 ' + W + ' 1190', preserveAspectRatio: 'xMidYMid meet' });
+  var defs = el('defs', {}); svg.appendChild(defs);
+  function add(tag, attrs) { var n = el(tag, attrs); svg.appendChild(n); return n; }
+  function text(x, y, s, size, color, weight, anchor) {
+    var t = add('text', { x: x, y: y, 'font-size': size, fill: color || C.dim, 'font-weight': weight || 400, 'text-anchor': anchor || 'middle' });
+    t.textContent = s; return t;
+  }
+  function value(x, y, n, unitText, size, color) {
+    var t = text(x, y, n, size, color || C.ink, 700);
+    if (unitText) {
+      var s = el('tspan', { 'font-size': Math.round(size * 0.65), 'font-weight': 400 });
+      s.textContent = ' ' + unitText; t.appendChild(s);
+    }
+    return t;
+  }
+  function grad(id, y1, y2, c1, c2, o1, o2) {
+    var g = el('linearGradient', { id: uid + id, gradientUnits: 'userSpaceOnUse', x1: 0, y1: y1, x2: 0, y2: y2 });
+    g.appendChild(el('stop', { offset: o1, 'stop-color': c1 }));
+    g.appendChild(el('stop', { offset: o2, 'stop-color': c2 }));
+    defs.appendChild(g);
+    return 'url(#' + uid + id + ')';
+  }
+  // Leitung: aktiv = Farbe, heller Mittelstreifen und laufende Winkel; sonst grau.
+  function pipe(d, color, active, width) {
+    var w = width || 14;
+    add('path', { d: d, fill: 'none', stroke: active ? color : C.off, 'stroke-width': w, 'stroke-linejoin': 'round' });
+    if (!active) { return; }
+    var mid = add('path', { d: d, fill: 'none', stroke: '#fff', 'stroke-width': w * 0.28, 'stroke-linejoin': 'round', opacity: 0.22 });
+    var len = 300;
+    try {
+      var probe = el('path', { d: d });
+      document.body.appendChild(el('svg', { width: 0, height: 0 })).appendChild(probe);
+      len = probe.getTotalLength();
+      probe.parentNode.parentNode.removeChild(probe.parentNode);
+    } catch (e) { mid.setAttribute('data-nolength', '1'); }
+    var n = Math.max(1, Math.round(len / 170)), dur = len / speed;
+    for (var i = 0; i < n && !still; i++) {
+      var a = add('path', { d: 'M-6 -' + (w / 2 + 1) + 'L4 0L-6 ' + (w / 2 + 1), fill: 'none', stroke: '#fff', 'stroke-width': Math.max(3.5, w * 0.4) });
+      a.appendChild(el('animateMotion', { dur: dur.toFixed(2) + 's', begin: '-' + (dur * (i + 0.5) / n).toFixed(2) + 's', repeatCount: 'indefinite', rotate: 'auto', path: d }));
+    }
+  }
+  function spin(node, cx, cy, seconds) {
+    if (still) { return; }
+    node.appendChild(el('animateTransform', { attributeName: 'transform', type: 'rotate', from: '0 ' + cx + ' ' + cy, to: '360 ' + cx + ' ' + cy, dur: seconds + 's', repeatCount: 'indefinite' }));
+  }
+
+  // ── Betriebsart und Kennwerte ──
+  var mode = unit.defrosting ? tr('Defrost mode') : !running && !waterFlow ? tr('Standby') : toDhw ? tr('Hot water')
+    : cooling ? tr('Cooling mode') : running ? tr('Heating mode') : tr('Circulation');
+  var modeColor = unit.defrosting || cooling ? BLUE : (!running ? C.off : RED);
+  var pillY = compactSmall() ? 246 : 14; // klein: direkt ueber dem Schema
+  add('rect', { x: 1500, y: pillY, width: 364, height: 70, rx: 35, fill: 'none', stroke: modeColor, 'stroke-width': 3 });
+  text(1682, pillY + 48, mode, 34, modeColor, 700);
+  var kpi = [];
+  if (spread !== null && has(unit.pumpFlow) && unit.pumpFlow > 0) {
+    kpi.push([cooling ? tr('Cooling output') : tr('Thermal output'), num(Math.abs(spread) * unit.pumpFlow * 0.0697, 2), 'kW', SUP]);
+  }
+  var pw = fmtPower(unit.power);
+  if (pw) { kpi.push([tr('Power'), pw.v, pw.u]); }
+  if (unit.copMeasured > 0) { kpi.push([tr('COP now'), num(unit.copMeasured, 1), '']); }
+  else if (unit.copEstimate > 0) { kpi.push([tr('COP now'), String(Math.round(unit.copEstimate)), '']); }
+  if (unit.dailyPerformanceFactor > 0) { kpi.push([tr('Daily COP'), num(unit.dailyPerformanceFactor, 1), '']); }
+  if (has(unit.pumpFlow)) { kpi.push([tr('Flow rate'), num(unit.pumpFlow, 1), 'l/min']); }
+  if (spread !== null) { kpi.push([tr('Spread ΔT'), num(Math.abs(spread), 1), 'K']); }
+  var small = compactSmall();
+  if (small) { kpi = []; }
+  kpi.forEach(function (k, i) {
+    var x = 56 + (i + 0.5) * 1808 / kpi.length;
+    text(x, 160, k[0], 30);
+    value(x, 230, k[1], k[2], 54, k[3]);
+    if (i) { add('path', { d: 'M' + (x - 904 / kpi.length) + ' 135v110', stroke: C.soft, 'stroke-width': 3 }); }
+  });
+  if (!small) add('path', { d: 'M56 108H1864M56 275H1864', stroke: C.soft, 'stroke-width': 3, fill: 'none' });
+
+  // ── Geraet mit Luefter(n) ──
+  text(62, 364, 'Monoblock', 40, C.ink, 700, 'start');
+  text(787, 362, tr('Outdoor unit'), 30, C.dim, 400, 'end');
+  [100, 662].forEach(function (x) { add('rect', { x: x, y: 1050, width: 84, height: 32, rx: 6, fill: C.line }); });
+  add('rect', { x: 58, y: 394, width: 738, height: 663, rx: 18, fill: grad('case', 394, 1057, C.case1, C.case2, 0, 1), stroke: C.line, 'stroke-width': 4 });
+  add('path', { d: 'M397 396v659', stroke: C.soft, 'stroke-width': 3 });
+  var louvres = '';
+  for (var ly = 428; ly < 1030; ly += 14) { louvres += 'M88 ' + ly + 'h277'; }
+  add('path', { d: louvres, stroke: C.fin, 'stroke-width': 3, fill: 'none' });
+  var fans = has(unit.fan2Speed) ? [[569, unit.fanSpeed], [880, unit.fan2Speed]] : [[724, unit.fanSpeed]];
+  fans.forEach(function (f) {
+    var cy = f[0];
+    add('circle', { cx: 226, cy: cy, r: 134, fill: C.case1, stroke: C.line, 'stroke-width': 4 });
+    [124, 100, 76, 52].forEach(function (r) { add('circle', { cx: 226, cy: cy, r: r, fill: 'none', stroke: C.off, 'stroke-width': 1.5 }); });
+    var rotor = add('g', {});
+    [0, 120, 240].forEach(function (g) {
+      rotor.appendChild(el('path', { transform: 'rotate(' + g + ' 226 ' + cy + ')', d: 'M222 ' + (cy - 20) + 'C180 ' + (cy - 60) + ' 176 ' + (cy - 108) + ' 218 ' + (cy - 116) + 'C262 ' + (cy - 122) + ' 306 ' + (cy - 96) + ' 310 ' + (cy - 70) + 'C276 ' + (cy - 72) + ' 252 ' + (cy - 44) + ' 242 ' + (cy - 12) + 'z', fill: C.line, opacity: 0.85 }));
+    });
+    if (has(f[1]) ? f[1] > 0 : running) { spin(rotor, 226, cy, 3); }
+    add('circle', { cx: 226, cy: cy, r: 24, fill: C.soft, stroke: C.line, 'stroke-width': 4 });
+  });
+
+  // ── Kaeltemittel: nur mit laufendem Verdichter bewegt; im Kuehlen umgekehrt ──
+  var gas1 = cooling ? CY : ORG, gas2 = cooling ? ORG : CY;
+  var gasOn = running;
+  pipe(cooling ? 'M575 524H399' : 'M399 524H575', gas1, gasOn);
+  pipe(cooling ? 'M399 697H575' : 'M575 697H399', gas2, gasOn);
+  if (has(unit.dischargeTemp)) { text(494, 451, tr('Hot gas'), 29); value(494, 497, num(unit.dischargeTemp, 1), '°C', 40, ORG); }
+  if (has(unit.suctionTemp)) { value(494, 753, num(unit.suctionTemp, 1), '°C', 40, CY); text(494, 794, tr('Suction gas'), 29); }
+
+  // ── Vorlauf ──
+  var supplyHeat = 'V761Q1130 779 1148 779H1672';
+  if (hasTank) {
+    pipe('M655 524H1090', SUP, waterFlow);
+    pipe('M1130 562' + supplyHeat, SUP, heatOn);
+    pipe('M1174 524Q1194 524 1194 504V448Q1194 430 1212 430H1382', SUP, dhwOn);
+  } else {
+    pipe('M655 524H1112Q1130 524 1130 542' + supplyHeat, SUP, waterFlow);
+  }
+  // ── Ruecklauf ──
+  if (hasBuffer) {
+    pipe('M1680 877H1464', RET, heatOn);
+    pipe('M1345 999H1250', RET, heatOn);
+  } else {
+    pipe('M1680 877H1418Q1400 877 1400 895V981Q1400 999 1382 999H1250', RET, heatOn);
+  }
+  if (hasTank) {
+    var coil = 'M1382 430H1545';
+    for (var c = 0; c < 5; c++) {
+      var y = 430 + c * 40, odd = c % 2;
+      coil += 'A20 20 0 0 ' + (odd ? 0 : 1) + ' ' + (odd ? 1460 : 1545) + ' ' + (y + 40);
+      if (c < 4) { coil += 'H' + (odd ? 1545 : 1460); }
+    }
+    coil += 'H1382';
+    pipe('M1382 630H1268Q1250 630 1250 648V999', RET, dhwOn);
+  }
+  // Gemeinsames Stueck zur Pumpe; das senkrechte Stueck liegt ueber dem Heizvorlauf.
+  pipe('M1250 999H870Q852 999 852 981V715Q852 697 834 697H655', RET, waterFlow);
+  [[1550, 779, SUP, heatOn], [1550, 877, RET, heatOn], [1136, 999, RET, waterFlow], [1250, 999, RET, waterFlow]].forEach(function (p) {
+    if (p[1] < 999 && !cfg.hasBypassValve) { return; }
+    if (p[0] === 1136 && !cfg.hasExpansionTank) { return; }
+    if (p[0] === 1250 && p[1] === 999 && !hasTank) { return; }
+    add('circle', { cx: p[0], cy: p[1], r: 10, fill: p[3] ? p[2] : C.off });
+  });
+
+  // ── Waermetauscher ──
+  add('rect', { x: 575, y: 473, width: 80, height: 277, rx: 12, fill: C.panel, stroke: C.line, 'stroke-width': 4 });
+  function wave(x, y0, dy, n, upward) {
+    var o = '', yy = y0;
+    for (var i = 0; i < n; i++) {
+      var k = upward ? n - 1 - i : i, next = yy + (upward ? -dy : dy);
+      o += 'Q' + (x + (k % 2 === 0 ? 7 : -7)) + ' ' + (yy + next) / 2 + ' ' + x + ' ' + next;
+      yy = next;
+    }
+    return o;
+  }
+  var dy = (697 - 524 - 18) / 6;
+  var gasTop = 'M573 524H594Q603 524 603 533' + wave(603, 533, dy, 6, false) + 'Q603 697 594 697H573';
+  var waterUp = 'M657 697H636Q627 697 627 688' + wave(627, 688, dy, 6, true) + 'Q627 524 636 524H657';
+  pipe(gasTop, grad('wg', 524, 697, gas1, gas2, 0.05, 0.95), gasOn);
+  pipe(waterUp, grad('ww', 524, 697, SUP, RET, 0.05, 0.95), waterFlow);
+  text(615, 447, tr('HX'), 28, C.ink, 700);
+
+  // ── Umwaelzpumpe ──
+  add('circle', { cx: 721, cy: 697, r: 40, fill: waterFlow ? GREEN : C.off });
+  add('circle', { cx: 721, cy: 697, r: 33, fill: 'none', stroke: '#fff', 'stroke-width': 2 });
+  var impeller = add('g', {});
+  impeller.appendChild(el('path', { d: 'M701 697L731 679.7V714.3Z', fill: '#fff' }));
+  if (waterFlow) { spin(impeller, 721, 697, 1.6); }
+  var pumpRpm = has(unit.pumpSpeed) ? [String(Math.round(unit.pumpSpeed)), tr('rpm')] : has(unit.pumpDuty) ? [String(Math.round(unit.pumpDuty)), '%'] : null;
+  if (pumpRpm) {
+    add('rect', { x: 425, y: 830, width: 345, height: 179, rx: 14, fill: C.panel, stroke: C.soft, 'stroke-width': 2.5 });
+    text(597, 886, tr('Circulation pump'), 30, C.ink, 700);
+    value(597, 961, pumpRpm[0], pumpRpm[1], 48);
+  }
+  if (unit.heaterActive) {
+    add('rect', { x: 425, y: 1018, width: 345, height: 34, rx: 6, fill: ORG });
+    text(597, 1043, tr('Heating element'), 26, '#fff', 700);
+  }
+
+  function chipAt(x, y, w, color, v) {
+    add('rect', { x: x, y: y, width: w, height: 75, rx: 37, fill: C.panel, stroke: color, 'stroke-width': 4 });
+    value(x + w / 2, y + 53, num(v, 1), '°C', 46, color);
+  }
+  if (has(unit.mainOutletTemp)) { text(936, 456, tr('Flow'), 31, SUP, 700); chipAt(834, 487, 206, SUP, unit.mainOutletTemp); }
+  if (has(unit.mainInletTemp)) { text(981, 934, tr('Return'), 31, RET, 700); chipAt(878, 961, 207, RET, unit.mainInletTemp); }
+
+  // ── 3-Wege-Ventil und Speicher ──
+  if (hasTank) {
+    add('circle', { cx: 1130, cy: 524, r: 42, fill: C.panel, stroke: C.soft, 'stroke-width': 3 });
+    var tri = function (d, on) { add('path', { d: d, fill: on ? SUP : C.panel, 'fill-opacity': on ? 0.25 : 1, stroke: on ? SUP : C.off, 'stroke-width': 4 }); };
+    tri('M1101 506v38l29-19z', true);
+    tri('M1111 554h38l-19-29z', toRoom);
+    tri('M1159 506v38l-29-19z', toDhw);
+    add('circle', { cx: 1130, cy: 524, r: 6, fill: SUP });
+    text(1068, 372, tr('3-way valve'), 33, C.ink, 700);
+    add('path', { d: 'M1100 392l30 30v60', fill: 'none', stroke: C.off, 'stroke-width': 3 });
+
+    text(1529, 354, tr('DHW tank'), 37, C.ink, 700);
+    add('rect', { x: 1398, y: 385, width: 209, height: 290, rx: 38, fill: C.case2, stroke: C.line, 'stroke-width': 4 });
+    add('rect', { x: 1411, y: 398, width: 183, height: 264, rx: 28, fill: grad('tank', 398, 662, light ? '#fde5d3' : '#4a3040', light ? '#c3e4f8' : '#1f3b57', 0, 1), stroke: C.soft, 'stroke-width': 2 });
+    pipe('M1382 430H1400', SUP, dhwOn);
+    pipe(coil, dhwOn ? grad('coil', 430, 630, RED, BLUE, 0, 1) : C.off, dhwOn);
+    if (has(unit.dhwTemp)) { value(1503, 716, num(unit.dhwTemp, 1), '°C', 31); }
+    // Trinkwasserseite: ohne Zapf-Messwert, deshalb ohne laufende Winkel
+    add('path', { d: 'M1607 421H1812Q1826 421 1826 435V455', fill: 'none', stroke: RED, 'stroke-width': 8 });
+    add('path', { d: 'M1860 636H1607M1726 636V421', fill: 'none', stroke: BLUE, 'stroke-width': 7 });
+    add('path', { d: 'M1710 406l32 32v-32l-32 32z', fill: C.panel, stroke: C.line, 'stroke-width': 4 });
+    add('path', { d: 'M1793 478q33-45 66 0z', fill: C.soft, stroke: C.line, 'stroke-width': 4 });
+    add('path', { d: 'M1800 490l-10 30M1818 490l-4 32M1836 490l4 32M1852 490l10 30', fill: 'none', stroke: '#2389d0', 'stroke-width': 5, 'stroke-dasharray': '7 6' });
+    if (cfg.hasDhwCirculation) {
+      add('path', { d: 'M1607 544H1708q18-28 36 0H1830', fill: 'none', stroke: '#c4695a', 'stroke-width': 5, 'stroke-dasharray': '14 10' });
+      add('circle', { cx: 1667, cy: 544, r: 22, fill: C.panel, stroke: '#b55a48', 'stroke-width': 3 });
+      add('path', { d: 'M1656 544l19-12v24z', fill: '#b55a48' });
+    }
+    text(1765, 675, tr('Cold water'), 26);
+  }
+
+  // ── Heizkreis ──
+  text(1740, 739, cfg.zone1Caption || tr('Heating circuit'), 33, C.ink, 700);
+  var emitFill = heatOn ? grad('rad', 761, 895, SUP, RET, 0.08, 0.92) : C.case2;
+  if (cfg.zone1ShowRadiator !== false) {
+    for (var f = 0; f < 7; f++) { add('rect', { x: 1660 + f * 25.5, y: 761, width: 22, height: 134, rx: 10, fill: emitFill, stroke: C.line, 'stroke-width': 3 }); }
+    [773, 871].forEach(function (ky) { add('rect', { x: 1835, y: ky, width: 8, height: 12, rx: 2, fill: C.soft, stroke: C.line, 'stroke-width': 3 }); });
+  } else {
+    pipe('M1672 779H1836A16 16 0 0 1 1836 811H1692A16 16 0 0 0 1692 843H1836A17 17 0 0 1 1836 877H1672', emitFill === C.case2 ? C.off : emitFill, heatOn, 12);
+  }
+
+  // ── Zusatzteile (einzeln schaltbar, ohne Messwerte) ──
+  if (cfg.hasBypassValve) {
+    add('path', { d: 'M1550 779V810M1550 846V877', stroke: C.off, 'stroke-width': 8 });
+    add('path', { d: 'M1532 810h36l-36 36h36zM1550 828h24l7-12 11 24 11-24 8 12h12', fill: 'none', stroke: C.line, 'stroke-width': 3.5 });
+    text(1600, 963, tr('Bypass valve'), 27);
+  }
+  if (hasBuffer) {
+    add('rect', { x: 1343, y: 834, width: 122, height: 219, rx: 24, fill: C.case2, stroke: C.line, 'stroke-width': 4 });
+    add('rect', { x: 1356, y: 847, width: 96, height: 193, rx: 14, fill: C.case1, stroke: C.soft, 'stroke-width': 2 });
+    if (has(unit.bufferTemp)) { value(1404, 955, num(unit.bufferTemp, 1), '°C', 30); }
+    else { add('path', { d: 'M1403 895v93m-18-18l18 20 18-20', fill: 'none', stroke: C.line, 'stroke-width': 6 }); }
+    text(1406, 1098, tr('Buffer'), 29, C.ink, 700);
+  }
+  if (cfg.hasStrainer) {
+    var s = add('g', { transform: 'rotate(35 866 855)' });
+    s.appendChild(el('rect', { x: 842, y: 847, width: 48, height: 16, rx: 5, fill: C.panel, stroke: C.line, 'stroke-width': 3.5 }));
+    text(907, 862, tr('Strainer'), 27, C.dim, 400, 'start');
+  }
+  if (cfg.hasExpansionTank) {
+    add('path', { d: 'M1136 999v36', stroke: C.line, 'stroke-width': 6 });
+    add('rect', { x: 1100, y: 1035, width: 72, height: 68, rx: 26, fill: C.case2, stroke: C.line, 'stroke-width': 4 });
+    add('path', { d: 'M1100 1066h72', stroke: C.line, 'stroke-width': 3 });
+    text(1136, 1135, tr('Expansion tank'), 27);
+  }
+
+  // ── Fussleiste ──
+  var foot = [];
+  if (has(unit.compressorFreq)) { foot.push([tr('Compressor'), String(Math.round(unit.compressorFreq)), 'Hz']); }
+  if (has(unit.fanSpeed)) { foot.push([has(unit.fan2Speed) ? tr('Fan 1') : tr('Fan'), String(Math.round(unit.fanSpeed)), tr('rpm')]); }
+  if (has(unit.fan2Speed)) { foot.push([tr('Fan 2'), String(Math.round(unit.fan2Speed)), tr('rpm')]); }
+  if (hasTank && has(unit.threeWayValve)) { foot.push([tr('3-way valve'), toDhw ? tr('DHW') : tr('Room'), '']); }
+  if (has(unit.twoWayValve)) { foot.push([tr('2-way valve'), unit.twoWayValve ? tr('Open') : tr('Closed'), '']); }
+  if (foot.length && !small) {
+    add('rect', { x: 41, y: 1150, width: 1837, height: 150, rx: 22, fill: C.bar });
+    foot.forEach(function (f2, i) {
+      var x = 41 + (i + 0.5) * 1837 / foot.length;
+      text(x, 1204, f2[0], 30);
+      value(x, 1268, f2[1], f2[2], 46, f2[2] ? C.ink : GREEN);
+    });
+  }
+  return svg;
+}
+
 function buildBasicCard(unit) {
   var box = document.createElement('div');
   box.style.cssText = 'padding:14px 16px;border-radius:4px;background:var(--surface);border:1.5px solid var(--line);color:var(--ink);font-size:12px;';
@@ -2709,7 +3025,7 @@ const TOUR_STEPS = [
   },
   {
     title: tr('Adapts to your system type'),
-    text: tr('Split or monoblock, buffer tank, hot water tank with its own volume - everything adjustable through switches in the expanded tile view. If you set monoblock, the hot water tank options disappear automatically, because such a unit never has an integrated tank anyway.')
+    text: tr('Split or monoblock, buffer tank, hot water tank with its own volume - everything adjustable through switches in the expanded tile view. A monoblock has no integrated tank; an external one appears in the optional compact monoblock view.')
   },
   {
     title: tr('Water flow to your taste'),
