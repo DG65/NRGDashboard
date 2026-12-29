@@ -10,6 +10,10 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.19.1 (2026-12-29)
+
+- Anlagenschema: inaktive Wärmepumpen-Instanzen werden nicht mehr gezeichnet. Instanzen mit Störung bleiben sichtbar.
+
 ## 0.19.0 (2026-12-29)
 
 - Anlagenschema: neue kompakte Ansicht für Monoblock-Wärmepumpen mit externem Warmwasserspeicher, Wärmetauscher und Umwälzpumpe im Gerät, Kennwerten oben und Zuständen unten. Schalter „Monoblock: kompakte Anlagenansicht" hinter dem Doppelpfeil, ab Werk aus. Filter, Ausdehnungsgefäß, Überströmventil und Zirkulationspumpe sind einzeln zuschaltbar. Bei zweitem Heizkreis, Kombispeicher oder Frischwasserstation bleibt die bisherige Zeichnung.

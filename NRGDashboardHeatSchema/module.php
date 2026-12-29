@@ -1033,6 +1033,12 @@ class NRGDashboardHeatSchema extends IPSModule
                 continue;
             }
             foreach (@IPS_GetInstanceListByModuleID($guid) as $id) {
+                // Inaktive Instanzen (Status 104) nicht zeichnen - wie bei den
+                // Fremdquellen in ForeignDiscovery. Fehlerzustaende bleiben
+                // sichtbar, damit eine gestoerte Waermepumpe nicht verschwindet.
+                if ((int) (IPS_GetInstance((int) $id)['InstanceStatus'] ?? 0) === 104) {
+                    continue;
+                }
                 $data = @$fn((int) $id);
                 if (is_string($data)) {
                     $data = json_decode($data, true);
