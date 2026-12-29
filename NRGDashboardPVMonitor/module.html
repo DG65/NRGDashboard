@@ -5102,7 +5102,7 @@
       // 0x0 grossen Container liefert eine leere Zeichenflaeche, die ein
       // spaeteres resize() nicht zuverlaessig repariert. Deshalb den ersten
       // Render-Aufruf einen Frame verzoegern.
-      requestAnimationFrame(function () { if (quietUpdate) { renderQuiet(); } else { render(); } });
+      requestAnimationFrame(function () { if (quietUpdate) { renderQuiet(); } else { render(); navRestore(); } });
     }
 
     document.getElementById('prev').onclick = function () {
@@ -5200,6 +5200,42 @@
     function nrgDiag(what, extra) {
       if (!window.NRGDASH_STANDALONE) { return; }
       try { fetch(window.location.pathname + '?diag=' + what + nrgDiagArgs() + (extra || '')).catch(function () {}); } catch (e) {}
+    }
+    // Eigenstaendige Webseite (0.18.3): Reiter, Ansicht und Tag merken. IPSView oeffnet die Seite je nach Einstellung
+    // jede Minute neu, sonst stuende sie danach wieder auf dem ersten Reiter. Verfaellt 30 min nach der letzten Bedienung,
+    // damit ein Wandtablet nicht auf einem alten Tag stehen bleibt.
+    var NAV_TTL_MS = 30 * 60000, navRestored = false;
+    function navKey() { return 'nrgdashmon_nav_' + ((lastData && lastData.uid) || 'x'); }
+    function navSave(ev) {
+      if (!window.NRGDASH_STANDALONE || !navRestored || !ev.isTrusted) { return; }
+      var day = null;
+      if (idx !== 1) { var x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (idx - 1)); day = fmtDate(x); }
+      try {
+        window.localStorage.setItem(navKey(), JSON.stringify({ t: Date.now(), on: fmtDate(new Date()), tab: curTab, view: curView,
+          day: day, plan: tagesplanDay, from: customFrom, to: customTo, ref: viewRef ? fmtDate(viewRef) : null }));
+      } catch (e) {}
+    }
+    // laeuft nach den Handlern der Knoepfe (Ereignis steigt erst danach zum Dokument auf)
+    document.addEventListener('click', navSave);
+    document.addEventListener('change', navSave);
+    function navRestore() {
+      if (navRestored) { return; }
+      navRestored = true;
+      if (!window.NRGDASH_STANDALONE) { return; }
+      var s = null;
+      try { s = JSON.parse(window.localStorage.getItem(navKey())); } catch (e) {}
+      if (!s || !(Date.now() - s.t < NAV_TTL_MS)) { return; }
+      var btn = document.querySelector('button.tab[data-tab="' + String(s.tab).replace(/[^a-z]/g, '') + '"]');
+      if (btn && !btn.classList.contains('tabHidden') && s.tab !== curTab) { nrgWhy = 'gemerkt'; btn.onclick(); }
+      if (s.view) { curView = s.view; document.getElementById('type').value = curView; }
+      if (s.day) {
+        var today = new Date(); today.setHours(0, 0, 0, 0);
+        idx = Math.round((today - new Date(s.day + 'T00:00:00')) / 86400000) + 1;
+      }
+      if (s.on === fmtDate(new Date())) { tagesplanDay = s.plan || 0; }
+      customFrom = s.from || null; customTo = s.to || null;
+      if (s.ref) { viewRef = new Date(s.ref + 'T00:00:00'); }
+      render();
     }
     Array.prototype.forEach.call(document.querySelectorAll('button.tab'), function (btn) {
       btn.onclick = function (ev) {

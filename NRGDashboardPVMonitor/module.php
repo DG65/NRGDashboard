@@ -858,10 +858,12 @@ class NRGDashboardPVMonitor extends IPSModule
         $html .= '<script>handleMessage(' . json_encode($first) . ');'
                . 'nrgDiag("start");'
                . 'window.addEventListener("pageshow",function(e){if(e.persisted){nrgDiag("cache");}});'
-               . 'document.addEventListener("visibilitychange",function(){nrgDiag("sicht");});'
-               . 'setInterval(function(){fetch(window.location.pathname+"?json=1&seq="+lastSeq+nrgDiagArgs())'
+               // unsichtbare Seiten (IPSView legt beim Neuoeffnen eine weitere WebView an, die alte laeuft weiter) rufen nichts ab
+               . 'function nrgPoll(){if(document.visibilityState==="hidden"){return;}fetch(window.location.pathname+"?json=1&seq="+lastSeq+nrgDiagArgs())'
                . '.then(function(r){return r.text();}).then(function(t){handleMessage(t);})'
-               . '.catch(function(){});},30000);</script>';
+               . '.catch(function(){});}'
+               . 'document.addEventListener("visibilitychange",function(){nrgDiag("sicht");nrgPoll();});'
+               . 'setInterval(nrgPoll,30000);</script>';
         echo $html;
     }
 

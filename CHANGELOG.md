@@ -10,6 +10,10 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.18.3 (2026-12-29)
+
+- PV-Monitor, eigenständige Webseite (IPSView/Browser): Reiter, Ansicht und gewählter Tag werden gemerkt und nach einem Neuöffnen wiederhergestellt (bis 30 Minuten nach der letzten Bedienung). Unsichtbare Seiten rufen keine Daten mehr ab.
+
 ## 0.18.2 (2026-12-27)
 
 - PV-Monitor, eigenständige Webseite (IPSView/Browser): wird nicht mehr zwischengespeichert. Zur Fehlersuche (Rücksprung auf den ersten Reiter) meldet die Seite Reiter, Seitenalter und Auslöser eines Reiterwechsels ins Debug-Fenster der Instanz.
