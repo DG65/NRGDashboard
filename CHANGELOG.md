@@ -10,6 +10,10 @@ Pixel-Korrekturen an einem einzigen Badge, die als EIN Punkt zusammengefasst
 sind) und wird ab jetzt bei jedem Push gepflegt, `version` in `library.json`
 inklusive.*
 
+## 0.19.2 (2026-12-30)
+
+- Anlagenschema, kompakte Monoblock-Ansicht: Geräte mit einem Lüfter werden mit niedrigem Gehäuse gezeichnet, mit zweitem Lüfter wie bisher hoch. Die Simulation zeigt das Einlüfter-Gerät. Die Drehzahl der Umwälzpumpe steht jetzt in der unteren Leiste neben den Lüftern.
+
 ## 0.19.1 (2026-12-29)
 
 - Anlagenschema: inaktive Wärmepumpen-Instanzen werden nicht mehr gezeichnet. Instanzen mit Störung bleiben sichtbar.

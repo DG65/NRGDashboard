@@ -2786,13 +2786,16 @@ function buildCompactMonoblock(unit, cfg) {
   // ── Geraet mit Luefter(n) ──
   text(62, 364, 'Monoblock', 40, C.ink, 700, 'start');
   text(787, 362, tr('Outdoor unit'), 30, C.dim, 400, 'end');
-  [100, 662].forEach(function (x) { add('rect', { x: x, y: 1050, width: 84, height: 32, rx: 6, fill: C.line }); });
-  add('rect', { x: 58, y: 394, width: 738, height: 663, rx: 18, fill: grad('case', 394, 1057, C.case1, C.case2, 0, 1), stroke: C.line, 'stroke-width': 4 });
-  add('path', { d: 'M397 396v659', stroke: C.soft, 'stroke-width': 3 });
+  // Gehaeusehoehe folgt der Luefterzahl: mit einem Luefter baut das Geraet
+  // niedrig, der Heizstab-Hinweis rueckt dann darunter.
+  var two = has(unit.fan2Speed), unitBottom = two ? 1057 : 830;
+  [100, 662].forEach(function (x) { add('rect', { x: x, y: unitBottom - 7, width: 84, height: 32, rx: 6, fill: C.line }); });
+  add('rect', { x: 58, y: 394, width: 738, height: unitBottom - 394, rx: 18, fill: grad('case', 394, unitBottom, C.case1, C.case2, 0, 1), stroke: C.line, 'stroke-width': 4 });
+  add('path', { d: 'M397 396v' + (unitBottom - 398), stroke: C.soft, 'stroke-width': 3 });
   var louvres = '';
-  for (var ly = 428; ly < 1030; ly += 14) { louvres += 'M88 ' + ly + 'h277'; }
+  for (var ly = 428; ly < unitBottom - 27; ly += 14) { louvres += 'M88 ' + ly + 'h277'; }
   add('path', { d: louvres, stroke: C.fin, 'stroke-width': 3, fill: 'none' });
-  var fans = has(unit.fan2Speed) ? [[569, unit.fanSpeed], [880, unit.fan2Speed]] : [[724, unit.fanSpeed]];
+  var fans = two ? [[569, unit.fanSpeed], [880, unit.fan2Speed]] : [[612, unit.fanSpeed]];
   fans.forEach(function (f) {
     var cy = f[0];
     add('circle', { cx: 226, cy: cy, r: 134, fill: C.case1, stroke: C.line, 'stroke-width': 4 });
@@ -2873,14 +2876,9 @@ function buildCompactMonoblock(unit, cfg) {
   impeller.appendChild(el('path', { d: 'M701 697L731 679.7V714.3Z', fill: '#fff' }));
   if (waterFlow) { spin(impeller, 721, 697, 1.6); }
   var pumpRpm = has(unit.pumpSpeed) ? [String(Math.round(unit.pumpSpeed)), tr('rpm')] : has(unit.pumpDuty) ? [String(Math.round(unit.pumpDuty)), '%'] : null;
-  if (pumpRpm) {
-    add('rect', { x: 425, y: 830, width: 345, height: 179, rx: 14, fill: C.panel, stroke: C.soft, 'stroke-width': 2.5 });
-    text(597, 886, tr('Circulation pump'), 30, C.ink, 700);
-    value(597, 961, pumpRpm[0], pumpRpm[1], 48);
-  }
   if (unit.heaterActive) {
-    add('rect', { x: 425, y: 1018, width: 345, height: 34, rx: 6, fill: ORG });
-    text(597, 1043, tr('Heating element'), 26, '#fff', 700);
+    add('rect', { x: 425, y: two ? 1000 : 862, width: 345, height: 34, rx: 6, fill: ORG });
+    text(597, two ? 1025 : 887, tr('Heating element'), 26, '#fff', 700);
   }
 
   function chipAt(x, y, w, color, v) {
@@ -2961,6 +2959,7 @@ function buildCompactMonoblock(unit, cfg) {
   if (has(unit.compressorFreq)) { foot.push([tr('Compressor'), String(Math.round(unit.compressorFreq)), 'Hz']); }
   if (has(unit.fanSpeed)) { foot.push([has(unit.fan2Speed) ? tr('Fan 1') : tr('Fan'), String(Math.round(unit.fanSpeed)), tr('rpm')]); }
   if (has(unit.fan2Speed)) { foot.push([tr('Fan 2'), String(Math.round(unit.fan2Speed)), tr('rpm')]); }
+  if (pumpRpm) { foot.push([tr('Circulation pump'), pumpRpm[0], pumpRpm[1]]); }
   if (hasTank && has(unit.threeWayValve)) { foot.push([tr('3-way valve'), toDhw ? tr('DHW') : tr('Room'), '']); }
   if (has(unit.twoWayValve)) { foot.push([tr('2-way valve'), unit.twoWayValve ? tr('Open') : tr('Closed'), '']); }
   if (foot.length && !small) {

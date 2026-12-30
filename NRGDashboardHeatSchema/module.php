@@ -1532,6 +1532,8 @@ class NRGDashboardHeatSchema extends IPSModule
             $u['z2WaterTemp'] = null;
             $u['z2Pump'] = null;
             $u['z2MixValvePos'] = null;
+            // Einluefter-Geraet als Regelfall der Kompaktansicht zeigen.
+            $u['fan2Speed'] = null;
         }
         switch ($mode) {
             case 2: // Kuehlbetrieb: Vorlauf kaelter als Ruecklauf (Panasonic dreht den Kreis um)
