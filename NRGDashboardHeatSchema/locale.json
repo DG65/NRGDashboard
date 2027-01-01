@@ -186,7 +186,7 @@
             "Power/compressor": "Leistung/Verdichter",
             "Propagating to instance #%d (%s) failed: %s": "Propagieren an Instanz #%d (%s) fehlgeschlagen: %s",
             "Pump": "Pumpe",
-            "Pump (no status)": "Pumpe (kein Status)",
+            "no status": "kein Status",
             "Pump heating circuit 1 on (bool)": "Pumpe Heizkreis 1 an (bool)",
             "Pump heating circuit 2 on (bool)": "Pumpe Heizkreis 2 an (bool)",
             "Pump output (raw value)": "Pumpenleistung (Rohwert)",

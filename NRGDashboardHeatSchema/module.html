@@ -970,7 +970,12 @@ function buildSchema(unit) {
   }
   var zone1W = z1Active ? zoneContentWidth(z1ShowRadiator, z1ShowFloor) : 0;
   var zone2W = z2Active ? zoneContentWidth(z2ShowRadiator, z2ShowFloor) : 0;
-  var W = 829 + Math.max(zone1W, zone2W) + 80, H = 470;
+  // Platz fuer den Vorlauf-Chip des Heizkreises zwischen Pumpe und
+  // Steigleitung - nur wenn ueberhaupt ein Kreiswert angezeigt wird.
+  var hkShift = ((z1Active && unit.z1WaterTemp !== null && unit.z1WaterTemp !== undefined)
+    || (z2Active && unit.z2WaterTemp !== null && unit.z2WaterTemp !== undefined)) ? 64 : 0;
+  var emitX = 829 + hkShift;
+  var W = emitX + Math.max(zone1W, zone2W) + 80, H = 470;
   // Aussengeraet-Position: normal x=35, bei Monoblock aber ein Stueck
   // nach rechts geschoben, um die sonst sehr lange Leerstrecke bis zum
   // Puffer (PUF_LEFT=525, siehe weiter unten - hartkodierte Kopie hier,
@@ -2333,20 +2338,6 @@ function buildSchema(unit) {
   // vorherige Fuehrung mit vier Knicken war der eigentliche Fehler,
   // nicht die einzelnen Knicke fuer sich).
   svg.appendChild(pipe('M620,192 L' + PUF_RIGHT + ',192', RET, anyOn));
-  // Vorlauf-Chip mittig zwischen Puffer (PUF_RIGHT) und Mischer (694) - zeigt
-  // die gemeinsame Puffer-Ausgangstemperatur, bevor sie zonenweise
-  // gemischt wird (kein eigener Vorlauf-Sensor je Zone verfuegbar). Nur
-  // im Raumheizbetrieb (toRoom) - siehe Begruendung bei INNEN_PUF_CX
-  // weiter oben, gilt hier genauso fuer den Sekundaerkreislauf. Ohne
-  // Puffer waere das derselbe Wert wie der bereits vor der Bruecke
-  // gezeigte INNEN_PUF_CX-Chip (dazwischen liegt nur eine durchgehende
-  // Leitung ohne Waermetauscher) - dann bleibt es bei der einen
-  // Anzeige (Dietmar, 17.08.2026: "eine Ausfertigung der doppelten Vor-
-  // und Ruecklauf Chips kann in dem Fall auch entfernt werden").
-  if (hasBuffer && toRoom && unit.mainOutletTemp !== null && unit.mainOutletTemp !== undefined) {
-    drawValve(chip((PUF_RIGHT + 694) / 2, 142, fmtTemp1(unit.mainOutletTemp), '°C', SUPC, null));
-  }
-
   zones.forEach(function (z) {
     // Kompletter Kreis uebersprungen, wenn weder Heizkoerper noch
     // Fussbodenheizung gewaehlt ist - kein Mischer, keine Pumpe, kein
@@ -2369,7 +2360,7 @@ function buildSchema(unit) {
     // aufeinander, die kein bentPath()-Aufruf rundet (Dietmar,
     // 16.08.2026: "da wo die roten Kreise sind sind noch immer Knicke").
     if (!z.showRadiator) {
-      svg.appendChild(pipe('M675,' + z.y + ' L829,' + z.y, SUP, on));
+      svg.appendChild(pipe('M675,' + z.y + ' L' + emitX + ',' + z.y, SUP, on));
     }
     // Bypass: der Mischer ist ein ECHTER Mischerkreis, kein reines
     // Stellventil (Dietmar, 16.08.2026) - er blendet warmen Puffer-
@@ -2404,8 +2395,15 @@ function buildSchema(unit) {
     mischerTag.textContent = tr('Mixer');
     svg.appendChild(mischerTag);
     var pumpeTag = el('text', { x: 754, y: z.y - 25, class: 'tag' });
-    pumpeTag.textContent = z.pumpKnown ? tr('Pump') : tr('Pump (no status)');
+    pumpeTag.textContent = tr('Pump');
     svg.appendChild(pumpeTag);
+    // "kein Status" unter der Pumpe: neben "Mischer" ist fuer beides in
+    // einer Zeile kein Platz.
+    if (!z.pumpKnown) {
+      var statusTag = el('text', { x: 754, y: z.y + 24, class: 'tag' });
+      statusTag.textContent = tr('no status');
+      svg.appendChild(statusTag);
+    }
     // Pfeile im Vor-/Ruecklauf: bei HK1 (16.08.2026) und jetzt auch bei
     // HK2 (16.08.2026) entfernt - die Flussanimation (Punkte) zeigt die
     // Richtung bereits.
@@ -2418,7 +2416,7 @@ function buildSchema(unit) {
     // bei x=829, flucht mit dem Vorlauf-Ankunftspunkt.
     var iconTop = z.y, iconBot = z.retY, iconGap = 24;
     var radW = 110;
-    var curX = 829;
+    var curX = emitX;
     // Anfangspunkte des Ruecklaufs aus JEDEM gezeichneten Emitter-Icon -
     // werden weiter unten je EINZELN mit einer eigenen Ruecklaufleitung
     // zum Puffer verbunden (Dietmar, 16.08.2026: "verbinde die
@@ -2598,28 +2596,15 @@ function buildSchema(unit) {
       rc.textContent = z.caption;
       svg.appendChild(rc);
     }
-    // z.temp (HeishaMon z1/z2WaterTempID) ist die Ruecklauftemperatur der
-    // Zone, keine allgemeine Kreis-Temperatur - deshalb DIREKT auf der
-    // Ruecklaufleitung platziert (wie die uebrigen Vor-/Ruecklauf-Chips
-    // im Schema), nicht mehr unter dem ganzen Icon-Block (Dietmar,
-    // 16.08.2026: "die 18° sollen vermutlich der Ruecklauf sein" +
-    // "der Ruecklauf Chip auf der Ruecklaufleitung darunter").
-    // Zone 1 sitzt ohne Puffer auf EXAKT derselben durchgehenden Leitung
-    // wie der INNEN_PUF_CX-Ruecklaufchip weiter oben (kein Bauteil
-    // dazwischen, das die Temperatur aendern koennte) - dieselbe
-    // Redundanz, die schon beim doppelten Vorlaufchip entfernt wurde
-    // (Dietmar, 17.08.2026: "das gilt doch auch für den 2.
-    // Rücklaufchip, schließlich ist es ein und die selbe Leitung").
-    if (z.temp !== null && z.temp !== undefined && (hasBuffer || z.retY !== 192)) {
-      // Zone 1: ihr eigener Ruecklauf (retY=192) IST bereits die
-      // gemeinsame Sammelleitung, der Chip sitzt mittig zwischen Puffer
-      // und Vorlauf direkt darauf (Dietmar, 16.08.2026). Zone 2: Chip
-      // sitzt auf der eigenen Ruecklaufleitung direkt unter der Pumpe
-      // (x=754), statt auf der Steigleitung (Dietmar, 16.08.2026: "auf
-      // die Ruecklaufleitung des HK 2 direkt unter die Pumpe").
-      var retChipX = z.retY === 192 ? (PUF_RIGHT + z.vorlaufX) / 2 : 754;
-      var retChipY = z.retY;
-      drawValve(chip(retChipX, retChipY, fmtTemp1(z.temp), '°C', tempColor(z.temp), null));
+    // z.temp (z1/z2WaterTempID) ist die Temperatur des Heizkreises und
+    // sitzt auf dessen VORLAUF hinter Mischer und Pumpe (Forum Dirk,
+    // 01.01.2027: vorher stand sie auf dem Ruecklauf, hinter dem Puffer
+    // erschien nur der WP-Vorlauf ein zweites Mal). Ohne Puffer, ohne
+    // Mischer und mit nur einem Kreis ist es dieselbe Leitung wie der
+    // WP-Vorlauf - dann bleibt es bei der einen Anzeige.
+    var hasMixer = (z.mvPos !== null && z.mvPos !== undefined) || (z.mv !== null && z.mv !== undefined);
+    if (z.temp !== null && z.temp !== undefined && (hasBuffer || hasZone2 || hasMixer)) {
+      drawValve(chip(808, z.y, fmtTemp1(z.temp), '°C', SUPC, null));
     }
 
     // Ruecklauf des Kreises verlaesst den Kasten an der LINKEN Seite (wie
@@ -2640,7 +2625,7 @@ function buildSchema(unit) {
     // gleichzeitig ueberschrieb bisher das zuletzt gezeichnete Icon den
     // Anschluss des vorherigen - der blieb dadurch unsichtbar in der
     // Luft haengen) statt nur eine gemeinsame, zuletzt gewonnene Leitung.
-    var leads = radReturnLeads.length ? radReturnLeads : (floorReturnDrawn ? [] : [[[829, z.retY]]]);
+    var leads = radReturnLeads.length ? radReturnLeads : (floorReturnDrawn ? [] : [[[emitX, z.retY]]]);
     leads.forEach(function (lead) {
       var retPts = lead.concat([[620, z.retY]]);
       if (z.retY !== 192) { retPts.push([620, 192]); }
